@@ -4,13 +4,15 @@ from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
 from ray.rllib.execution.train_ops import TrainOneStep
 from ray.rllib.execution.metric_ops import StandardMetricsReporting
 
-from dehghan_cache.dehghan_cache_tf_policy import DehghanCacheTFPolicy
+
+from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
 
 
 DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "min_iter_time_s": 1,
-    "train_batch_size": 1
+    "train_batch_size": 1,
+    "checkpoint_json_indent": 4
 })
 
 
@@ -29,7 +31,7 @@ def execution_plan(workers, config):
 
 DehghanCacheAgent = build_trainer(
     name="DehghanCache",
-    default_policy=DehghanCacheTFPolicy,
+    default_policy=DehghanCachePolicy,
     default_config=DEFAULT_CONFIG,
     validate_config=validate_config,
     get_initial_state=None,
