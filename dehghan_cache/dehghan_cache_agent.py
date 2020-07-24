@@ -12,7 +12,10 @@ DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "min_iter_time_s": 1,
     "train_batch_size": 1,
-    "checkpoint_json_indent": 4
+    "checkpoint_json_indent": 4,
+    'n_content': 8,
+    'alg_type': 'primal-dual',
+    'is_reset': False
 })
 
 

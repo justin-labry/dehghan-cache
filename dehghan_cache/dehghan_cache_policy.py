@@ -12,13 +12,12 @@ class DehghanCachePolicy(Policy):
     """
 
     @DeveloperAPI
-    def __init__(self, observation_space: gym.Space, action_space: gym.Space, config: dict, n_content: int,
-                 alg_type: str = 'primal-dual', is_reset: bool = False):
-        self._n_content = n_content + 1
+    def __init__(self, observation_space: gym.Space, action_space: gym.Space, config: dict):
+        self._n_content = config['n_content'] + 1
         self._ts = np.zeros(shape=(self._n_content, ), dtype=np.float)
         self._alpha = 0
-        self._alg_type = alg_type
-        self._is_reset = is_reset
+        self._alg_type = config['alg_type']
+        self._is_reset = config['is_reset']
         self._learn_on_batch = {
             'primal': lambda obs_batch: self._learn_on_batch_primal(obs_batch),
             'dual': lambda obs_batch: self._learn_on_batch_dual(obs_batch),
@@ -39,7 +38,7 @@ class DehghanCachePolicy(Policy):
                         timestep=None,
                         **kwargs):
 
-        actions = np.array([self.action_space.sample() for _ in range(0, obs_batch.count)])
+        actions = np.array([self.action_space.sample() for _ in range(0, len(obs_batch))])
         return actions, [], {}
 
     @override(Policy)
