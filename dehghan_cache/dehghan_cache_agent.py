@@ -1,8 +1,16 @@
+"""
+Dehghan's utility maximization-based network caching agent for controlling time-to-live (TTL) value of each contents
+in a network cache. This is implemented based on following reference:
+M. Dehghan et al., "A utility optimization approach to network cache design," IEEE/ACM Trans. Netw., vol. 27, no. 3,
+pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOCOM 2016).
+"""
+
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
 from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
 from ray.rllib.execution.train_ops import TrainOneStep
 from ray.rllib.execution.metric_ops import StandardMetricsReporting
+from ray.rllib.evaluation.worker_set import WorkerSet
 
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
@@ -12,20 +20,41 @@ DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "min_iter_time_s": 1,
     "train_batch_size": 1,
-    "checkpoint_json_indent": 4,
-    'n_content': 8,
-    'alg_type': 'primal-dual',
-    'is_reset': False
+    "checkpoint_json_indent": 4,    # Number of indentation of JSON document for checkpoint
+    'is_reset': False,              # Whether the cache policy is reset or non-reset
+
+    # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
+    'alg_type': 'dual',
+
+    'n': 64,                # Number of contents
+    'w': 1,                 # Weight of each content
+    's': 1,                 # Size of each content
+    'b_initial': 8,         # Initial cache size
+    't_default': 4.0,       # Default time-to-live (TTL) value for unseen content
+    'beta': 1,              # Fairness parameter of utility function (See the beginning of Section V in the ref.)
+
+    # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
+    'c_type': 'linear',
+
+    'c_coeff': 0.01,        # Coefficient of cost function for extra storage
+    'lr_k': 0.001,          # TTL update rate for each content
+    'lr_gamma': 0.001,      # Update rate for Lagrange multiplier (See Section VII in the ref.)
 })
 
 
-def validate_config(config):
+def validate_config(config: dict):
     config['rollout_fragment_length'] = 1
     config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
+    config['alg_type'] = config['alg_type'].lower()
+    config['c_type'] = config['c_type'].lower()
+    if config['alg_type'] not in ['primal', 'dual', 'primal-dual']:
+        config['alg_type'] = 'primal-dual'
+    if config['c_type'] not in ['linear', 'square', 'cuvic', 'exponential', 'exp']:
+        config['c_type'] = 'linear'
 
 
-def execution_plan(workers, config):
+def execution_plan(workers: WorkerSet, config: dict):
     rollouts = ParallelRollouts(workers, mode="bulk_sync")
     train_op = rollouts.combine(ConcatBatches(min_batch_size=
                                               config['train_batch_size'])).for_each((TrainOneStep(workers)))

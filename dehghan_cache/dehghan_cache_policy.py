@@ -33,7 +33,9 @@ class DehghanCachePolicy(Policy):
         :param config: Dictionary that includes configuration parameters
         """
 
+        # Number of indentation of JSON document for checkpoint
         self._checkpoint_json_indent = config['checkpoint_json_indent']
+
         self._is_reset = config['is_reset']     # Whether the cache policy is reset or non-reset
 
         # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
@@ -41,7 +43,7 @@ class DehghanCachePolicy(Policy):
 
         # A trick: In the IcarusGym environment, index begins from 1 instead of 0. Thus, we should use index n for n
         # contents
-        self._n = config['n'] + 1   # Number of content
+        self._n = config['n'] + 1   # Number of contents
 
         self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w']  # Content weight vector
         self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s']  # Content size vector
