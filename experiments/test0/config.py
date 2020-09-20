@@ -17,17 +17,15 @@ CACHING_GRANULARITY = 'OBJECT'
 DATA_COLLECTORS = ['CACHE_HIT_RATIO', 'LATENCY', 'LINK_LOAD', 'PATH_STRETCH']
 # ==============================================================================
 
-# ============================== Setting for simulation with SCEEC ==============================
-CONTENT_MAX = 20  # total number of content
-TTL_MIN = 1e-7  # minimum ttl value
-TTL_MAX = 200  # maximum ttl value
-CACHE_SIZE_MIN = 2  # minimum cache size
-CACHE_SIZE_MAX = CONTENT_MAX * 1.  # maximum cache size
-POPULARITY_MAX = 1000  # maximum value of popularity. the number of requests per time slot (in ttlsim-jeon version)
-ACTION_CONTENT_K = 20  # The number of popular k content in action
-OBS_CONTENT_N = 32  # The number of popular n content in observation
-EPISODE_LENGTH = 100  # the number of ttl and cache_size decisions of an episode
-# ===============================================================================================
+# ============================== Setting for simulation with Dehghan's agent ==============================
+CONTENT_MAX = 16    # Total number of content
+TTL_MIN = 1e-6      # Minimum ttl value
+TTL_MAX = 100       # Maximum ttl value
+CACHE_SIZE_MIN = 2  # Minimum cache size
+CACHE_SIZE_MAX = CONTENT_MAX * 1.  # Maximum cache size
+POPULARITY_MAX = 1000   # Maximum value of popularity
+EPISODE_LENGTH = 100    # The number of ttl and cache_size decisions of an episode
+# =========================================================================================================
 
 # ============================== EXPERIMENT SETTINGS ==============================
 # Create experiment queue object (double ended queue)
@@ -41,23 +39,18 @@ experiment['topology']['name'] = 'PATH'                 # Specifies network topo
 experiment['topology']['n'] = 3                         # Number of nodes
 experiment['topology']['delay'] = 10                    # Transmission delay of every link in topology
 experiment['workload']['name'] = 'STATIONARY'           # Specifies workload generator
-# experiment['workload']['n_contents'] = 1 * 10**4
-experiment['workload']['n_contents'] = 64               # Number of contents
+experiment['workload']['n_contents'] = CONTENT_MAX      # Number of contents
 
 # Number of sessions during warm-up period of simulation. '0' means there is no warm-up period
 experiment['workload']['n_warmup'] = 0
-
-# experiment['workload']['n_measured'] = 1 * 10**4
 experiment['workload']['n_measured'] = 3000             # Number of sessions after warm-up period of simulation
-# experiment['workload']['rate'] = 10
-experiment['workload']['rate'] = 0.1                    # Workload generation rate
+experiment['workload']['rate'] = 1.                     # Workload generation rate
 experiment['content_placement']['name'] = 'UNIFORM'     # Specifies content source deployment
 experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placement
 experiment['strategy']['name'] = 'DEHGHAN_LCE'          # Specifies cache strategy
 
 # Specifies number of contents in observation object. '100' means that 100-most popular contents are only observed
-experiment['strategy']['k'] = OBS_CONTENT_N
-experiment['cache_policy']['name'] = 'DEHGHAN_TTL'        # Specifies cache policy
+experiment['cache_policy']['name'] = 'DEHGHAN_TTL'      # Specifies cache policy
 
 # Indicates whether TTL is reset for each hit or not, in SCEEC TTL cache policy
 experiment['cache_policy']['is_reset'] = False
