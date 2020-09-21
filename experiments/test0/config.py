@@ -1,6 +1,7 @@
+import copy
+
 from collections import deque
 from icarus.util import Tree
-import copy
 
 
 # ============================== GENERAL SETTINGS ==============================
