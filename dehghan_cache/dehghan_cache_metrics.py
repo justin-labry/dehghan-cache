@@ -1,0 +1,74 @@
+import logging
+import numpy as np
+
+from ray.rllib.agents.callbacks import DefaultCallbacks
+from ray.rllib.env import BaseEnv
+from ray.rllib.evaluation import MultiAgentEpisode, RolloutWorker
+from ray.rllib.policy import Policy
+from typing import Dict
+
+
+logger = logging.getLogger(__name__)
+
+
+class DehghanCacheCallbacks(DefaultCallbacks):
+
+    def __init__(self, legacy_callbacks_dict: Dict[str, callable] = None):
+        super().__init__(legacy_callbacks_dict)
+        self._policy = None
+        self._xi = None
+
+    def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
+                         episode: MultiAgentEpisode, **kwargs):
+        logger.debug('on_episode_start of episode {} is called.'.format(episode.episode_id))
+        self._policy = policies['default_policy']
+        self._xi = self._policy.config['callbacks_config']['xi']
+        episode.user_data['obj_value'] = []
+        episode.user_data['util_value'] = []
+        episode.user_data['cache_cost_value'] = []
+        episode.user_data['cache_size'] = []
+
+    def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
+        logger.debug('on_episode_step of episode {} is called.'.format(episode.episode_id))
+        last_info = episode.last_info_for()
+        if last_info is None:
+            logger.debug('last_info is None. episode {}. It happens when env.reset() is called.'
+                         .format(episode.episode_id))
+        else:
+            logger.debug('last_info={}'.format(last_info))
+            hs = last_info['hit_prob_estimation']
+            b = last_info['cache_size']
+            obj_value, util_value, cache_cost_value = self._compute_obj(hs, b)
+            episode.user_data['obj_value'].append(obj_value)
+            episode.user_data['util_value'].append(util_value)
+            episode.user_data['cache_cost_value'].append(cache_cost_value)
+            episode.user_data['cache_size'].append(b)
+
+    def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
+                       episode: MultiAgentEpisode, **kwargs):
+        logger.debug('on_episode_end of episode {} is called.'.format(episode.episode_id))
+        obj_value_mean = np.mean(episode.user_data['obj_value'])
+        util_value_mean = np.mean(episode.user_data['util_value'])
+        cache_cost_value_mean = np.mean(episode.user_data['cache_cost_value'])
+        cache_size_mean = np.mean(episode.user_data['cache_size'])
+        logger.info('episode {} ended with length {}, obj_value_mean {}, util_value_mean {}, cache_cost_value_mean {},'
+                    'cache_size_mean {}'
+                    .format(episode.episode_id, episode.length, obj_value_mean, util_value_mean, cache_cost_value_mean,
+                            cache_size_mean))
+        episode.custom_metrics['episode_obj_value'] = obj_value_mean
+        episode.custom_metrics['episode_util_value'] = util_value_mean
+        episode.custom_metrics['episode_cache_cost_value'] = cache_cost_value_mean
+        episode.custom_metrics['episode_cache_size'] = cache_size_mean
+
+    def _compute_obj(self, hs: dict, b: float):
+        """Computes an objective value defined in our research
+
+        :param hs: Dictionary of (i, h) where i is content ID and h is its corresponding hit probability
+        :param b: Cache size
+        :return: Objective value defined in our research
+        """
+
+        xi = self.xi
+        sum_u = sum([self.policy.compute_u(i, h) for i, h in hs.items()])
+        c = self.policy.compute_c(b)
+        return sum_u - xi * c, sum_u, c
