@@ -383,7 +383,7 @@ class DehghanCachePolicy(Policy):
         of cost functions: Linear, square, cubic, and exponential
 
         :param x: Size of extra caching storage
-        :return: Inverse of derivative of utility function for content i
+        :return: Derivative of cost function for extra caching storage usage x
         """
 
         if self._c_type == 'square':
@@ -420,3 +420,38 @@ class DehghanCachePolicy(Policy):
 
         # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
         return 1. / max(self._ts[i] - r, self._epsilon)
+
+    def compute_u(self, i: int, h: float) -> float:
+        """
+        Compute utility function of content i for given hit probability h
+
+        :param i: Content ID
+        :param h: Hit probability
+        :return: Utility value of content i for hit probability h
+        """
+
+        w = self._ws[i]
+        beta = self._beta
+
+        if beta == 1.:
+            return w * math.log(max(h, self._epsilon))
+        else:
+            return w * h ** (1. - beta) / (1. - beta)
+
+    def compute_c(self, x: float) -> float:
+        """Computes cost for extra caching storage (See Section IV-B of the ref.). We defined four types of cost
+        functions: Linear, square, cubic, and exponential
+
+        :param x: Size of extra caching storage
+        :return: Cost for extra caching storage usage x
+        """
+
+        if self._c_type == 'square':
+            c = self._c_coeff * (x ** 2)
+        elif self._c_type == 'cubic':
+            c = self._c_coeff * (x ** 3)
+        elif self._c_type == 'exponential' or self._c_type == 'exp':
+            c = self._c_coeff * math.exp(x)
+        else:
+            c = self._c_coeff * x     # c_type == 'linear'
+        return c
