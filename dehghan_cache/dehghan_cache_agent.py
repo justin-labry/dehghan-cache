@@ -15,7 +15,6 @@ from ray.rllib.execution.train_ops import TrainOneStep
 from ray.rllib.execution.metric_ops import StandardMetricsReporting
 from ray.rllib.evaluation.worker_set import WorkerSet
 
-
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
 from dehghan_cache.dehghan_cache_metrics import DehghanCacheCallbacks
 
@@ -24,7 +23,8 @@ DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "min_iter_time_s": 1,
     "train_batch_size": 1,
-    'callbacks': DehghanCacheCallbacks,     # Callbacks for logging custom performance metrics
+    'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
+    'callbacks_config': {'xi': 5.},         # Configs for callbacks object
     "checkpoint_json_indent": 4,            # Number of indentation of JSON document for checkpoint
     'is_reset': False,                      # Whether the cache policy is reset or non-reset
 
