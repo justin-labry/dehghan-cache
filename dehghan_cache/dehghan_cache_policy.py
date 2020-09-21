@@ -45,9 +45,9 @@ class DehghanCachePolicy(Policy):
         # contents
         self._n = config['n'] + 1   # Number of contents
 
-        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w']  # Content weight vector
-        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s']  # Content size vector
-        self._hs = np.zeros(shape=(self._n,), dtype=np.float)               # Hit probability vector
+        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w']          # Content weight vector
+        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s']          # Content size vector
+        self._hs = np.zeros(shape=(self._n,), dtype=np.float)                       # Hit probability vector
         self._ts = np.ones(shape=(self._n,), dtype=np.float) * config['t_default']  # TTL vector
         self._ks = np.ones(shape=(self._n,), dtype=np.float) * config['lr_k']       # TTL update rate vector
         self._b = config['b_initial']       # Initial cache size
@@ -60,13 +60,23 @@ class DehghanCachePolicy(Policy):
 
         self._c_coeff = config['c_coeff']   # Coefficient of cost function for extra storage
         self._gamma = config['lr_gamma']    # Update rate for Lagrange multiplier (See Section VII in the ref.)
+
+        # Whether if we use arrival rate lambda as weight for each content
+        self._is_lambda_as_w = config['is_lambda_as_w']
+
+        self._epsilon = config['epsilon']   # Small instead-of-zero value for avoiding divide-by-zero error
+
         self._alpha = 0                     # Lagrange multiplier (See Section IV in the ref.)
+
+        if self._is_lambda_as_w:
+            self._ws = self._ws * 0.        # Set _ws[i] as zero if we use arrival rate as weight
+
         self._learn_one_step = {
             'primal': lambda i, r, hit: self._learn_one_step_primal(i, r, hit=hit),
             'dual': lambda i, r, hit: self._learn_one_step_dual(i, r, hit=hit),
             'primal-dual': lambda i, r, hit: self._learn_one_step_primal_dual(i, r, hit=hit)
         }
-        self._ws[0] = self._ss[0] = self._hs[0] = self._ts[0] = self._ks[0] = 0
+        self._ws[0] = self._ss[0] = self._hs[0] = self._ts[0] = self._ks[0] = 0.
         super().__init__(observation_space, action_space, config)
 
     @override(Policy)
@@ -114,9 +124,11 @@ class DehghanCachePolicy(Policy):
 
         observations = sample_batch[SampleBatch.CUR_OBS]
         for obs in observations:
-            i = obs[0]
+            i = int(obs[0])
             r = obs[1]
             hit = obs[2] == 1.
+            if self._is_lambda_as_w:
+                self._ws[i] = self._estimate_lambda(i, r)
             self._learn_one_step[self._alg_type](i, r, hit)
         return {}
 
@@ -228,6 +240,7 @@ class DehghanCachePolicy(Policy):
         :param r: Remaining TTL of content i in the cache when it is requested
         """
 
+        s = self._ss[i]
         t = self._ts[i]
         k = self._ks[i]
 
@@ -239,7 +252,8 @@ class DehghanCachePolicy(Policy):
         # Derivative of cost for extra cache storage (See Section IV-B of the ref.)
         c_prime = self._compute_c_prime(b_c - self._b)
 
-        self._ts[i] = max(0., t + k * (u_prime - c_prime))  # Gradient ascent control (See Section VII-B of the ref.)
+        # Gradient ascent control (See Section VII-B of the ref.)
+        self._ts[i] = max(0., t + k * (u_prime - s * c_prime))
 
         self._hs[i] = self._compute_h(i, r)     # Hit probability of content i
         self._b = self._compute_b()     # Updates cache size by solving Eq. (10) in the ref.
@@ -262,7 +276,7 @@ class DehghanCachePolicy(Policy):
         if self._is_reset:  # Update of t_{i} (See Eq. (15) in Section VII-A of the ref.)
             self._ts[i] = -(t - r) * math.log(1. - h)
         else:
-            self._ts[i] = -(t - r) * math.log(1. - 1. / (1. - h))
+            self._ts[i] = -(t - r) * (1. - 1. / max(1. - h, self._epsilon))
         b_c = np.sum(self._ss * self._hs)                   # B_{c} in Section VII-A of the ref.
 
         # Gradient ascent control of alpha (See Section VII-A of the ref.)
@@ -282,12 +296,13 @@ class DehghanCachePolicy(Policy):
         b = self._b             # Cache size
         alpha = self._alpha     # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
         gamma = self._gamma     # Update rate for Lagrange multiplier
-        b_c = np.sum(self._ss * self._hs)   # B_{c} in Section VII-A of the ref.
+        lambda_ = self._estimate_lambda(i, r)
         if hit:     # Gradient ascent control for t_{i} (See Eq. (16) in the ref.)
-            self._ts[i] = t = t - (1. - self._compute_u_prime_inverse(i, alpha)) * h / (t - r)
+            self._ts[i] = t = t - (1. - self._compute_u_prime_inverse(i, alpha)) * h * lambda_
         else:
-            self._ts[i] = t = t + self._compute_u_prime_inverse(i, alpha) * (1. - h) / (t - r)
-        self._hs[i] = self._compute_h(t, r)         # Hit probability of content i
+            self._ts[i] = t = t + self._compute_u_prime_inverse(i, alpha) * (1. - h) * lambda_
+        self._hs[i] = self._compute_h(i, r)         # Hit probability of content i
+        b_c = np.sum(self._ss * self._hs)  # B_{c} in Section VII-A of the ref.
 
         # Gradient ascent control for alpha (See the beginning of Section VII-C in the ref.)
         self._alpha = alpha + gamma * (b_c - b)
@@ -301,8 +316,9 @@ class DehghanCachePolicy(Policy):
         :param r: Remaining TTL of content i in the cache when it is requested
         :return: Hit probability
         """
+
         t = self._ts[i]
-        lambda_ = 1. / (t - r)  # Estimation of lambda_{i} (See Section VII-D in the ref.)
+        lambda_ = self._estimate_lambda(i, r)  # Estimation of lambda_{i} (See Section VII-D in the ref.)
         if self._is_reset:
             h = 1. - math.exp(-lambda_ * t)     # Eq. (2) in the ref.
         else:
@@ -321,16 +337,16 @@ class DehghanCachePolicy(Policy):
         h = self._hs[i]
         beta = self._beta   # Fairness parameter of utility function (See the beginning of Section V in the ref.)
         if self._beta >= 0 and beta != 1:
-            u_prime = (1. - beta) * w / h ** beta
+            u_prime = w / max(h ** beta, self._epsilon)
         else:
-            u_prime = w / h
+            u_prime = w / max(h, self._epsilon)
         return u_prime
 
     def _compute_u_prime_inverse(self, i: int, alpha: float) -> float:
         """Computes inverse of derivative of utility function for given content i and Lagrange multiplier alpha.
         The utility function is defined at the beginning of Section V in the ref.
 
-        :param i: Content i
+        :param i: Content ID
         :return: Inverse of derivative of utility function for content i
         """
 
@@ -340,32 +356,33 @@ class DehghanCachePolicy(Policy):
         b = self._b         # Cache size
         beta = self._beta   # Fairness parameter of utility function (See the beginning of Section V in the ref.)
         if beta == 0:   # See Section V-A in the ref.
-            u_prime_inverse_s = np.zeros(self._n)
-            i_ordered = sorted(range(1, self._n), key=lambda i_: self._ws[i_] / self._ss[i_], reverse=True)
-            s_ordered = list(map(lambda i_: self._ss[i_], i_ordered))
+            us_prime_inverse = np.zeros(self._n)
+            is_ordered = sorted(range(1, self._n), key=lambda i_: self._ws[i_] / self._ss[i_], reverse=True)
+            ss_ordered = list(map(lambda i_: self._ss[i_], is_ordered))
             sum_s = 0.
-            for i__, s in zip(i_ordered, s_ordered):
+            for i__, s in zip(is_ordered, ss_ordered):
                 if sum_s + s <= b:
-                    u_prime_inverse_s[i__] = 1.
+                    us_prime_inverse[i__] = 1.
                     sum_s += s
                 elif sum_s < b:
-                    u_prime_inverse_s[i__] = (b - sum_s) / s
+                    us_prime_inverse[i__] = (b - sum_s) / s
                 else:
                     break
-            u_prime_inverse = u_prime_inverse_s[i]
+            u_prime_inverse = us_prime_inverse[i]
         elif beta == 1.:    # See Section V-B in the ref.
-            u_prime_inverse = w / (alpha * s)
+            u_prime_inverse = w / max(alpha * s, self._epsilon)
         elif beta == np.inf:    # See Section V-D in the ref.
-            u_prime_inverse = min(1, b / (s * n))
+            u_prime_inverse = b / (s * (n - 1))
         else:
-            u_prime_inverse = w ** (1. / beta) / (alpha * s) ** (1. / beta)
+            u_prime_inverse = w ** (1. / beta) / max((alpha * s) ** (1. / beta), self._epsilon)
+        u_prime_inverse = min(1, u_prime_inverse)
         return u_prime_inverse
 
     def _compute_c_prime(self, x: float) -> float:
         """Computes derivative of cost for extra caching storage (See Section IV-B of the ref.). We defined four types
         of cost functions: Linear, square, cubic, and exponential
 
-        :param x: Content i
+        :param x: Size of extra caching storage
         :return: Inverse of derivative of utility function for content i
         """
 
@@ -373,7 +390,7 @@ class DehghanCachePolicy(Policy):
             c_prime = self._c_coeff * 2. * x
         elif self._c_type == 'cubic':
             c_prime = self._c_coeff * 3. * x ** 2.
-        elif self._c_type == 'exponential' or self._ctype == 'exp':
+        elif self._c_type == 'exponential' or self._c_type == 'exp':
             c_prime = self._c_coeff * math.exp(x)
         else:
             c_prime = self._c_coeff     # c_type == 'linear'
@@ -385,9 +402,21 @@ class DehghanCachePolicy(Policy):
 
         :return: Elastic cache size (fixed point solution B^{*} of Eq. (10) in the ref.)
         """
+
         def f(b_star: float) -> float:  # Eq. (10) in the ref.
             return sum([self._ss[i] *
                         self._compute_u_prime_inverse(i, self._ss[i] * self._compute_c_prime(b_star - self._b))
                         for i in range(1, self._n)])
         b_star_ = optimize.fixed_point(f, self._b)  # Solves b_star = f(b_star) through a fixed point iteration method
         return b_star_.item()
+
+    def _estimate_lambda(self, i: int, r: float):
+        """Estimates arrival rate of content i based on _ts[i] and r
+
+        :param i: Content ID
+        :param r: Remaining TTL value of the content i in the cache
+        :return: Arrival rate of content i
+        """
+
+        # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
+        return 1. / max(self._ts[i] - r, self._epsilon)

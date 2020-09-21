@@ -5,6 +5,9 @@ M. Dehghan et al., "A utility optimization approach to network cache design," IE
 pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOCOM 2016).
 """
 
+# Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
+
+
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
 from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
@@ -14,31 +17,35 @@ from ray.rllib.evaluation.worker_set import WorkerSet
 
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
+from dehghan_cache.dehghan_cache_metrics import DehghanCacheCallbacks
 
 
 DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "min_iter_time_s": 1,
     "train_batch_size": 1,
-    "checkpoint_json_indent": 4,    # Number of indentation of JSON document for checkpoint
-    'is_reset': False,              # Whether the cache policy is reset or non-reset
+    'callbacks': DehghanCacheCallbacks,     # Callbacks for logging custom performance metrics
+    "checkpoint_json_indent": 4,            # Number of indentation of JSON document for checkpoint
+    'is_reset': False,                      # Whether the cache policy is reset or non-reset
 
     # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
-    'alg_type': 'dual',
+    'alg_type': 'primal-dual',
 
-    'n': 64,                # Number of contents
-    'w': 1,                 # Weight of each content
-    's': 1,                 # Size of each content
-    'b_initial': 8,         # Initial cache size
-    't_default': 4.0,       # Default time-to-live (TTL) value for unseen content
-    'beta': 1,              # Fairness parameter of utility function (See the beginning of Section V in the ref.)
+    'n': 16,                    # Number of contents
+    'w': 1,                     # Weight of each content
+    's': 1,                     # Size of each content
+    'b_initial': 5,             # Initial cache size
+    't_default': 4.0,           # Default time-to-live (TTL) value for unseen content
+    'beta': 1,                  # Fairness parameter of utility function (See the beginning of Section V in the ref.)
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',
 
-    'c_coeff': 0.01,        # Coefficient of cost function for extra storage
-    'lr_k': 0.001,          # TTL update rate for each content
-    'lr_gamma': 0.001,      # Update rate for Lagrange multiplier (See Section VII in the ref.)
+    'c_coeff': 0.01,            # Coefficient of cost function for extra storage
+    'lr_k': 0.001,              # TTL update rate for each content
+    'lr_gamma': 0.001,          # Update rate for Lagrange multiplier (See Section VII in the ref.)
+    'is_lambda_as_w': True,     # Whether lambda as w
+    'epsilon': 1e-9             # Small instead-of-zero value used for avoiding divide-by-zero error
 })
 
 
@@ -50,7 +57,7 @@ def validate_config(config: dict):
     config['c_type'] = config['c_type'].lower()
     if config['alg_type'] not in ['primal', 'dual', 'primal-dual']:
         config['alg_type'] = 'primal-dual'
-    if config['c_type'] not in ['linear', 'square', 'cuvic', 'exponential', 'exp']:
+    if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
         config['c_type'] = 'linear'
 
 
