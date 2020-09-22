@@ -16,7 +16,7 @@ from ray.rllib.execution.metric_ops import StandardMetricsReporting
 from ray.rllib.evaluation.worker_set import WorkerSet
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.dehghan_cache_metrics import DehghanCacheCallbacks
+from dehghan_cache.dehghan_cache_callbacks import DehghanCacheCallbacks
 
 
 DEFAULT_CONFIG = with_common_config({
