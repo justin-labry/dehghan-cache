@@ -20,12 +20,6 @@ DATA_COLLECTORS = ['CACHE_HIT_RATIO', 'LATENCY', 'LINK_LOAD', 'PATH_STRETCH']
 
 # ============================== Setting for simulation with Dehghan's agent ==============================
 CONTENT_MAX = 16    # Total number of content
-TTL_MIN = 1e-6      # Minimum ttl value
-TTL_MAX = 100       # Maximum ttl value
-CACHE_SIZE_MIN = 2  # Minimum cache size
-CACHE_SIZE_MAX = CONTENT_MAX * 1.  # Maximum cache size
-POPULARITY_MAX = 1000   # Maximum value of popularity
-EPISODE_LENGTH = 100    # The number of ttl and cache_size decisions of an episode
 # =========================================================================================================
 
 # ============================== EXPERIMENT SETTINGS ==============================
@@ -55,6 +49,9 @@ experiment['cache_policy']['name'] = 'DEHGHAN_TTL'      # Specifies cache policy
 
 # Indicates whether TTL is reset for each hit or not, in SCEEC TTL cache policy
 experiment['cache_policy']['is_reset'] = False
+
+# Specifies the size of sliding time window within which the hit probabilities are computed
+experiment['strategy']['tau'] = 10.
 
 # Varied settings
 ALPHAS = [1.0]              # Alpha parameters of workload generator
