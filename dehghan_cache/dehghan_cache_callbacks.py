@@ -71,6 +71,6 @@ class DehghanCacheCallbacks(DefaultCallbacks):
         """
 
         xi = self._xi
-        sum_u = sum([self.policy.compute_u(i, h) for i, h in hs.items()])
-        c = self.policy.compute_c(b)
+        sum_u = sum([self._policy.compute_u(i, h) for i, h in hs.items()])
+        c = self._policy.compute_c(b)
         return sum_u - xi * c, sum_u, c
