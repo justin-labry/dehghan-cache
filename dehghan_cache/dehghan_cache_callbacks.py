@@ -19,12 +19,16 @@ class DehghanCacheCallbacks(DefaultCallbacks):
         super().__init__(legacy_callbacks_dict)
         self._policy = None
         self._xi = None
+        self._record_interval = None
+        self._prev_env_time = None
 
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         logger.debug('on_episode_start of episode {} is called.'.format(episode.episode_id))
         self._policy = policies['default_policy']
         self._xi = self._policy.config['callbacks_config']['xi']
+        self._record_interval = self._policy.config['callbacks_config']['record_interval']
+        self._prev_env_time = 0.
         episode.user_data['obj_value'] = []
         episode.user_data['util_value'] = []
         episode.user_data['cache_cost_value'] = []
@@ -38,13 +42,16 @@ class DehghanCacheCallbacks(DefaultCallbacks):
                          .format(episode.episode_id))
         else:
             logger.debug('last_info={}'.format(last_info))
-            hs = last_info['hit_prob_estimation']
-            b = last_info['cache_size']
-            obj_value, util_value, cache_cost_value = self._compute_obj(hs, b)
-            episode.user_data['obj_value'].append(obj_value)
-            episode.user_data['util_value'].append(util_value)
-            episode.user_data['cache_cost_value'].append(cache_cost_value)
-            episode.user_data['cache_size'].append(b)
+            env_time = last_info['env_time']
+            if (int(env_time / self._record_interval) - int(self._prev_env_time / self._record_interval)) >= 1.:
+                hs = last_info['hit_prob_estimation']
+                b = last_info['cache_size']
+                obj_value, util_value, cache_cost_value = self._compute_obj(hs, b)
+                episode.user_data['obj_value'].append(obj_value)
+                episode.user_data['util_value'].append(util_value)
+                episode.user_data['cache_cost_value'].append(cache_cost_value)
+                episode.user_data['cache_size'].append(b)
+            self._prev_env_time = env_time
 
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                        episode: MultiAgentEpisode, **kwargs):

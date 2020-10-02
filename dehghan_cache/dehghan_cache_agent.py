@@ -23,10 +23,11 @@ DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "min_iter_time_s": 1,
     "train_batch_size": 1,
-    'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
-    'callbacks_config': {'xi': 5.},         # Configs for callbacks object
-    "checkpoint_json_indent": 4,            # Number of indentation of JSON document for checkpoint
-    'is_reset': False,                      # Whether the cache policy is reset or non-reset
+    'callbacks': DehghanCacheCallbacks,             # Callbacks class for logging custom performance metrics
+    'callbacks_config': {'xi': 5.,
+                         'record_interval': 1.},    # Configs for callbacks object
+    "checkpoint_json_indent": 4,                    # Number of indentation of JSON document for checkpoint
+    'is_reset': False,                              # Whether the cache policy is reset or non-reset
 
     # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
     'alg_type': 'primal-dual',
