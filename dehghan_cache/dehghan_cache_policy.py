@@ -18,6 +18,7 @@ from ray.rllib.policy.policy import Policy
 from ray.rllib.policy.sample_batch import SampleBatch
 from ray.rllib.utils.annotations import override, DeveloperAPI
 from scipy import optimize
+import dehghan_cache.utility_functions
 
 
 class DehghanCachePolicy(Policy):
@@ -41,6 +42,18 @@ class DehghanCachePolicy(Policy):
         # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
         self._alg_type = config['alg_type']
 
+        # Fairness parameter of utility function (See the beginning of Section V in the ref.)
+        self._beta = config['beta']
+
+        self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
+
+        if config['utility_type'] == 'fifo':
+            self._u = dehghan_cache.utility_functions.FifoUtilityFunction(self, self._epsilon)
+        elif config['utility_type'] == 'lru':
+            self._u = dehghan_cache.utility_functions.LruUtilityFunction(self, self._epsilon)
+        else:
+            self._u = dehghan_cache.utility_functions.BetaFairnessUtilityFunction(self, self._epsilon, self._beta)
+
         # A trick: In the IcarusGym environment, index begins from 1 instead of 0. Thus, we should use index n for n
         # contents
         self._n = config['n'] + 1   # Number of contents
@@ -52,9 +65,6 @@ class DehghanCachePolicy(Policy):
         self._ks = np.ones(shape=(self._n,), dtype=np.float) * config['lr_k']       # TTL update rate vector
         self._b = config['b_initial']       # Initial cache size
 
-        # Fairness parameter of utility function (See the beginning of Section V in the ref.)
-        self._beta = config['beta']
-
         # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
         self._c_type = config['c_type']
 
@@ -63,8 +73,6 @@ class DehghanCachePolicy(Policy):
 
         # Whether if we use arrival rate lambda as weight for each content
         self._is_lambda_as_w = config['is_lambda_as_w']
-
-        self._epsilon = config['epsilon']   # Small instead-of-zero value for avoiding divide-by-zero error
 
         self._alpha = 0                     # Lagrange multiplier (See Section IV in the ref.)
 
@@ -245,7 +253,7 @@ class DehghanCachePolicy(Policy):
         k = self._ks[i]
 
         # Derivative of utility for content i (See the beginning of Section V of the ref.)
-        u_prime = self._compute_u_prime(i)
+        u_prime = self._u.compute_u_prime(i)
 
         b_c = np.sum(self._ss * self._hs)
 
@@ -271,7 +279,7 @@ class DehghanCachePolicy(Policy):
         gamma = self._gamma     # Update rate for Lagrange multiplier
 
         # Inverse of derivative of utility function (See Eq. (5) and Section V of the ref.)
-        self._hs[i] = h = self._compute_u_prime_inverse(i, alpha)
+        self._hs[i] = h = self._u.compute_u_prime_inverse(i, alpha)
 
         if self._is_reset:  # Update of t_{i} (See Eq. (15) in Section VII-A of the ref.)
             self._ts[i] = -(t - r) * math.log(1. - h)
@@ -298,9 +306,9 @@ class DehghanCachePolicy(Policy):
         gamma = self._gamma     # Update rate for Lagrange multiplier
         lambda_ = self._estimate_lambda(i, r)
         if hit:     # Gradient ascent control for t_{i} (See Eq. (16) in the ref.)
-            self._ts[i] = t = t - (1. - self._compute_u_prime_inverse(i, alpha)) * h * lambda_
+            self._ts[i] = t = t - (1. - self._u.compute_u_prime_inverse(i, alpha)) * h * lambda_
         else:
-            self._ts[i] = t = t + self._compute_u_prime_inverse(i, alpha) * (1. - h) * lambda_
+            self._ts[i] = t = t + self._u.compute_u_prime_inverse(i, alpha) * (1. - h) * lambda_
         self._hs[i] = self._compute_h(i, r)         # Hit probability of content i
         b_c = np.sum(self._ss * self._hs)  # B_{c} in Section VII-A of the ref.
 
@@ -324,59 +332,6 @@ class DehghanCachePolicy(Policy):
         else:
             h = 1. - 1. / (1. + lambda_ * t)    # Eq. (1) in the ref.
         return h
-
-    def _compute_u_prime(self, i: int) -> float:
-        """Computes derivative of utility function for given content i. The utility function is defined at the
-        beginning of Section V in the ref.
-
-        :param i: Content i
-        :return: Derivative of utility function for given content i
-        """
-
-        w = self._ws[i]
-        h = self._hs[i]
-        beta = self._beta   # Fairness parameter of utility function (See the beginning of Section V in the ref.)
-        if self._beta >= 0 and beta != 1:
-            u_prime = w / max(h ** beta, self._epsilon)
-        else:
-            u_prime = w / max(h, self._epsilon)
-        return u_prime
-
-    def _compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        """Computes inverse of derivative of utility function for given content i and Lagrange multiplier alpha.
-        The utility function is defined at the beginning of Section V in the ref.
-
-        :param i: Content ID
-        :return: Inverse of derivative of utility function for content i
-        """
-
-        n = self._n
-        w = self._ws[i]
-        s = self._ss[i]
-        b = self._b         # Cache size
-        beta = self._beta   # Fairness parameter of utility function (See the beginning of Section V in the ref.)
-        if beta == 0:   # See Section V-A in the ref.
-            us_prime_inverse = np.zeros(self._n)
-            is_ordered = sorted(range(1, self._n), key=lambda i_: self._ws[i_] / self._ss[i_], reverse=True)
-            ss_ordered = list(map(lambda i_: self._ss[i_], is_ordered))
-            sum_s = 0.
-            for i__, s in zip(is_ordered, ss_ordered):
-                if sum_s + s <= b:
-                    us_prime_inverse[i__] = 1.
-                    sum_s += s
-                elif sum_s < b:
-                    us_prime_inverse[i__] = (b - sum_s) / s
-                else:
-                    break
-            u_prime_inverse = us_prime_inverse[i]
-        elif beta == 1.:    # See Section V-B in the ref.
-            u_prime_inverse = w / max(alpha * s, self._epsilon)
-        elif beta == np.inf:    # See Section V-D in the ref.
-            u_prime_inverse = b / (s * (n - 1))
-        else:
-            u_prime_inverse = w ** (1. / beta) / max((alpha * s) ** (1. / beta), self._epsilon)
-        u_prime_inverse = min(1, u_prime_inverse)
-        return u_prime_inverse
 
     def _compute_c_prime(self, x: float) -> float:
         """Computes derivative of cost for extra caching storage (See Section IV-B of the ref.). We defined four types
@@ -405,7 +360,7 @@ class DehghanCachePolicy(Policy):
 
         def f(b_star: float) -> float:  # Eq. (10) in the ref.
             return sum([self._ss[i] *
-                        self._compute_u_prime_inverse(i, self._ss[i] * self._compute_c_prime(b_star - self._b))
+                        self._u.compute_u_prime_inverse(i, self._ss[i] * self._compute_c_prime(b_star - self._b))
                         for i in range(1, self._n)])
         b_star_ = optimize.fixed_point(f, self._b)  # Solves b_star = f(b_star) through a fixed point iteration method
         return b_star_.item()
@@ -420,23 +375,6 @@ class DehghanCachePolicy(Policy):
 
         # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
         return 1. / max(self._ts[i] - r, self._epsilon)
-
-    def compute_u(self, i: int, h: float) -> float:
-        """
-        Compute utility function of content i for given hit probability h
-
-        :param i: Content ID
-        :param h: Hit probability
-        :return: Utility value of content i for hit probability h
-        """
-
-        w = self._ws[i]
-        beta = self._beta
-
-        if beta == 1.:
-            return w * math.log(max(h, self._epsilon))
-        else:
-            return w * h ** (1. - beta) / (1. - beta)
 
     def compute_c(self, x: float) -> float:
         """Computes cost for extra caching storage (See Section IV-B of the ref.). We defined four types of cost
@@ -455,3 +393,30 @@ class DehghanCachePolicy(Policy):
         else:
             c = self._c_coeff * x     # c_type == 'linear'
         return c
+
+    def w(self, i):
+        return self._ws[i]
+
+    def s(self, i):
+        return self._ss[i]
+
+    def h(self, i):
+        return self._hs[i]
+
+    def t(self, i):
+        return self._ts[i]
+
+    def k(self, i):
+        return self._ks[i]
+
+    @property
+    def n(self):
+        return self._n
+
+    @property
+    def b(self):
+        return self._b
+
+    @property
+    def utility_function(self):
+        return self._u

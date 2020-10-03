@@ -23,15 +23,25 @@ DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "min_iter_time_s": 1,
     "train_batch_size": 1,
-    'callbacks': DehghanCacheCallbacks,             # Callbacks class for logging custom performance metrics
-    'callbacks_config': {'xi': 5.,
-                         'record_interval': 1.},    # Configs for callbacks object
-    "checkpoint_json_indent": 4,                    # Number of indentation of JSON document for checkpoint
-    'is_reset': False,                              # Whether the cache policy is reset or non-reset
+    'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
+    'callbacks_config': {                   # Configs for callbacks object
+        'xi': 5.,
+        'record_interval': 1.
+    },
+    "checkpoint_json_indent": 4,            # Number of indentation of JSON document for checkpoint
+    'is_reset': False,                      # Whether the cache policy is reset or non-reset
 
     # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
     'alg_type': 'primal-dual',
 
+    # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
+    'utility_type': 'beta-fairness',
+
+    'utility_config': {         # Configs for utility function object
+
+        # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref.)
+        'beta': 1.
+    },
     'n': 16,                    # Number of contents
     'w': 1,                     # Weight of each content
     's': 1,                     # Size of each content
@@ -55,9 +65,12 @@ def validate_config(config: dict):
     config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
     config['alg_type'] = config['alg_type'].lower()
+    config['utility_type'] = config['utility_type'].lower()
     config['c_type'] = config['c_type'].lower()
     if config['alg_type'] not in ['primal', 'dual', 'primal-dual']:
         config['alg_type'] = 'primal-dual'
+    if config['utility_type'] not in ['fifo', 'lru', 'beta-fairness']:
+        config['utility_type'] = 'beta-fairness'
     if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
         config['c_type'] = 'linear'
 
