@@ -11,6 +11,7 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 import gym
 import h5py
 import json
+import logging
 import math
 import numpy as np
 
@@ -19,6 +20,9 @@ from ray.rllib.policy.sample_batch import SampleBatch
 from ray.rllib.utils.annotations import override, DeveloperAPI
 from scipy import optimize
 import dehghan_cache.utility_functions
+
+
+logger = logging.getLogger(__name__)
 
 
 class DehghanCachePolicy(Policy):
@@ -42,14 +46,17 @@ class DehghanCachePolicy(Policy):
         # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
         self._alg_type = config['alg_type']
 
+        # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
+        self._utility_type = config['utility_type']
+
         # Fairness parameter of utility function (See the beginning of Section V in the ref.)
-        self._beta = config['beta']
+        self._beta = config['utility_config']['beta']
 
         self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
 
-        if config['utility_type'] == 'fifo':
+        if self._utility_type == 'fifo':
             self._u = dehghan_cache.utility_functions.FifoUtilityFunction(self, self._epsilon)
-        elif config['utility_type'] == 'lru':
+        elif self._utility_type == 'lru':
             self._u = dehghan_cache.utility_functions.LruUtilityFunction(self, self._epsilon)
         else:
             self._u = dehghan_cache.utility_functions.BetaFairnessUtilityFunction(self, self._epsilon, self._beta)
@@ -184,11 +191,14 @@ class DehghanCachePolicy(Policy):
             f['/deghghan_cache_policy'].attrs['checkpoint_json_indent'] = self._checkpoint_json_indent
             f['/deghghan_cache_policy'].attrs['is_reset'] = self._is_reset
             f['/deghghan_cache_policy'].attrs['alg_type'] = self._alg_type
-            f['/deghghan_cache_policy'].attrs['n'] = self._n
+            f['/deghghan_cache_policy'].attrs['utility_type'] = self._utility_type
             f['/deghghan_cache_policy'].attrs['beta'] = self._beta
+            f['/deghghan_cache_policy'].attrs['n'] = self._n
             f['/deghghan_cache_policy'].attrs['c_type'] = self._c_type
             f['/deghghan_cache_policy'].attrs['c_coeff'] = self._c_coeff
             f['/deghghan_cache_policy'].attrs['lr_gamma'] = self._gamma
+            f['/deghghan_cache_policy'].attrs['is_lambda_as_w'] = self._is_lambda_as_w
+            f['/deghghan_cache_policy'].attrs['epsilon'] = self._epsilon
 
     @override(Policy)
     def export_checkpoint(self, export_dir: str):
@@ -201,11 +211,14 @@ class DehghanCachePolicy(Policy):
         checkpoint = {'checkpoint_json_ident': str(self._checkpoint_json_indent),
                       'is_reset': str(self._is_reset),
                       'alg_type': self._alg_type,
-                      'n': str(self._n),
+                      'utility_type': self._utility_type,
                       'beta': str(self._beta),
+                      'n': str(self._n),
                       'c_type': self._c_type,
                       'c_coeff': str(self._c_coeff),
                       'lr_gamma': str(self._gamma),
+                      'is_lambda_as_w': str(self._is_lambda_as_w),
+                      'epsilon': str(self._epsilon),
                       'is': [str(i) for i in is_filtered],
                       'ws': [str(self._ws[i]) for i in is_filtered],
                       'ss': [str(self._ss[i]) for i in is_filtered],
@@ -235,11 +248,14 @@ class DehghanCachePolicy(Policy):
             self._checkpoint_json_indent = f['/deghghan_cache_policy'].attrs['checkpoint_json_indent']
             self._is_reset = f['/deghghan_cache_policy'].attrs['is_reset']
             self._alg_type = f['/deghghan_cache_policy'].attrs['alg_type']
+            self._utility_type = f['/deghghan_cache_policy'].attrs['utility_type']
             self._n = f['/deghghan_cache_policy'].attrs['n']
             self._beta = f['/deghghan_cache_policy'].attrs['beta']
             self._c_type = f['/deghghan_cache_policy'].attrs['c_type']
             self._c_coeff = f['/deghghan_cache_policy'].attrs['c_coeff']
             self._gamma = f['/deghghan_cache_policy'].attrs['lr_gamma']
+            self._is_lambda_as_w = f['/deghghan_cache_policy'].attrs['is_lambda_as_w']
+            self._epsilon = f['/deghghan_cache_policy'].attrs['epsilon']
 
     def compute_c(self, x: float) -> float:
         """Computes cost for extra caching storage (See Section IV-B of the ref.). We defined four types of cost

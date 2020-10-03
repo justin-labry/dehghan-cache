@@ -7,7 +7,10 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
+import logging
 
+from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
+from dehghan_cache.dehghan_cache_callbacks import DehghanCacheCallbacks
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
 from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
@@ -15,8 +18,8 @@ from ray.rllib.execution.train_ops import TrainOneStep
 from ray.rllib.execution.metric_ops import StandardMetricsReporting
 from ray.rllib.evaluation.worker_set import WorkerSet
 
-from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.dehghan_cache_callbacks import DehghanCacheCallbacks
+
+logger = logging.getLogger(__name__)
 
 
 DEFAULT_CONFIG = with_common_config({
@@ -47,7 +50,6 @@ DEFAULT_CONFIG = with_common_config({
     's': 1,                     # Size of each content
     'b_initial': 5,             # Initial cache size
     't_default': 4.0,           # Default time-to-live (TTL) value for unseen content
-    'beta': 1,                  # Fairness parameter of utility function (See the beginning of Section V in the ref.)
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',
@@ -68,11 +70,20 @@ def validate_config(config: dict):
     config['utility_type'] = config['utility_type'].lower()
     config['c_type'] = config['c_type'].lower()
     if config['alg_type'] not in ['primal', 'dual', 'primal-dual']:
+        logger.info('Algorithm type is invalid. Setting default one: primal-dual.')
         config['alg_type'] = 'primal-dual'
     if config['utility_type'] not in ['fifo', 'lru', 'beta-fairness']:
+        logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
         config['utility_type'] = 'beta-fairness'
     if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
+        logger.info('Cost function type is invalid. Setting default one: linear.')
         config['c_type'] = 'linear'
+    if config['utility_type'] == 'fifo' and config['is_reset']:
+        logger.info('FIFO utility function should be used with non-reset TTL cache. Setting non-reset TTL mode.')
+        config['is_reset'] = False
+    if config['utility_type'] == 'lru' and not config['is_reset']:
+        logger.info('LRU utility function should be used with reset TTL cache. Setting reset TTL mode.')
+        config['is_reset'] = True
 
 
 def execution_plan(workers: WorkerSet, config: dict):
