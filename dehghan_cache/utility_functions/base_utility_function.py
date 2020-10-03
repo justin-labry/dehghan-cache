@@ -1,3 +1,10 @@
+"""
+Utility function to make dehghan cache policy simulate a number of cache policy. This is implemented based on following
+reference:
+M. Dehghan et al., "A utility optimization approach to network cache design," IEEE/ACM Trans. Netw., vol. 27, no. 3,
+pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOCOM 2016).
+"""
+
 from abc import *
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
 
@@ -26,12 +33,13 @@ class BaseUtilityFunction(metaclass=ABCMeta):
         raise NotImplementedError
 
     @abstractmethod
-    def compute_u_prime(self, i: int) -> float:
-        """Computes derivative of utility function for given content i. The utility function is defined at the
-        beginning of Section V in the ref.
+    def compute_u_prime(self, i: int, h: float) -> float:
+        """Computes derivative of utility function for given content i and hit probability h. The utility function is
+        defined at the beginning of Section V in the ref.
 
-        :param i: Content i
-        :return: Derivative of utility function for given content i
+        :param i: Content ID
+        :param h: Hit probability
+        :return: Derivative of utility function for given content i and hit probability h
         """
 
         raise NotImplementedError

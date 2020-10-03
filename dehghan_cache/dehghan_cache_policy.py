@@ -241,6 +241,69 @@ class DehghanCachePolicy(Policy):
             self._c_coeff = f['/deghghan_cache_policy'].attrs['c_coeff']
             self._gamma = f['/deghghan_cache_policy'].attrs['lr_gamma']
 
+    def compute_c(self, x: float) -> float:
+        """Computes cost for extra caching storage (See Section IV-B of the ref.). We defined four types of cost
+        functions: Linear, square, cubic, and exponential
+
+        :param x: Size of extra caching storage
+        :return: Cost for extra caching storage usage x
+        """
+
+        if self._c_type == 'square':
+            c = self._c_coeff * (x ** 2)
+        elif self._c_type == 'cubic':
+            c = self._c_coeff * (x ** 3)
+        elif self._c_type == 'exponential' or self._c_type == 'exp':
+            c = self._c_coeff * math.exp(x)
+        else:
+            c = self._c_coeff * x     # c_type == 'linear'
+        return c
+
+    def w(self, i):
+        """Returns weight of content i
+
+        :param i: Content ID
+        :return: Weight of content i
+        """
+
+        return self._ws[i]
+
+    def s(self, i):
+        """Returns weight of content i
+
+        :param i: Content ID
+        :return: Weight of content i
+        """
+
+        return self._ss[i]
+
+    def h(self, i):
+        """Returns hit probability of content i
+
+        :param i: Content ID
+        :return: Hit probability of content i
+        """
+
+        return self._hs[i]
+
+    def t(self, i):
+        """Returns TTL of content i
+
+        :param i: Content ID
+        :return: TTL of content i
+        """
+
+        return self._ts[i]
+
+    def k(self, i):
+        """Returns primal algorithm learning rate of content i
+
+        :param i: Content ID
+        :return: primal algorithm learning of content i
+        """
+
+        return self._ks[i]
+
     def _learn_one_step_primal(self, i: int, r: float, **kwargs):
         """Controls TTL value of content i and cache size by obtaining the primal solution of Eq. (9) in the ref.
 
@@ -249,11 +312,12 @@ class DehghanCachePolicy(Policy):
         """
 
         s = self._ss[i]
+        h = self._hs[i]
         t = self._ts[i]
         k = self._ks[i]
 
         # Derivative of utility for content i (See the beginning of Section V of the ref.)
-        u_prime = self._u.compute_u_prime(i)
+        u_prime = self._u.compute_u_prime(i, h)
 
         b_c = np.sum(self._ss * self._hs)
 
@@ -375,39 +439,6 @@ class DehghanCachePolicy(Policy):
 
         # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
         return 1. / max(self._ts[i] - r, self._epsilon)
-
-    def compute_c(self, x: float) -> float:
-        """Computes cost for extra caching storage (See Section IV-B of the ref.). We defined four types of cost
-        functions: Linear, square, cubic, and exponential
-
-        :param x: Size of extra caching storage
-        :return: Cost for extra caching storage usage x
-        """
-
-        if self._c_type == 'square':
-            c = self._c_coeff * (x ** 2)
-        elif self._c_type == 'cubic':
-            c = self._c_coeff * (x ** 3)
-        elif self._c_type == 'exponential' or self._c_type == 'exp':
-            c = self._c_coeff * math.exp(x)
-        else:
-            c = self._c_coeff * x     # c_type == 'linear'
-        return c
-
-    def w(self, i):
-        return self._ws[i]
-
-    def s(self, i):
-        return self._ss[i]
-
-    def h(self, i):
-        return self._hs[i]
-
-    def t(self, i):
-        return self._ts[i]
-
-    def k(self, i):
-        return self._ks[i]
 
     @property
     def n(self):

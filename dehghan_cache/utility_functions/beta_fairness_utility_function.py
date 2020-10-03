@@ -8,8 +8,8 @@ import math
 import numpy as np
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.utility_functions.base_utility_function import BaseUtilityFunction
 from dehghan_cache.from_contribs.util import inheritdoc
+from dehghan_cache.utility_functions.base_utility_function import BaseUtilityFunction
 
 
 class BetaFairnessUtilityFunction(BaseUtilityFunction):
@@ -39,9 +39,8 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
             return w * h ** (1. - beta) / (1. - beta)
 
     @inheritdoc(BaseUtilityFunction)
-    def compute_u_prime(self, i: int) -> float:
+    def compute_u_prime(self, i: int, h: float) -> float:
         w = self._policy.w(i)
-        h = self._policy.h(i)
         beta = self._beta   # Fairness parameter of utility function (See the beginning of Section V in the ref.)
         if self._beta >= 0 and beta != 1:
             u_prime = w / max(h ** beta, self._epsilon)
