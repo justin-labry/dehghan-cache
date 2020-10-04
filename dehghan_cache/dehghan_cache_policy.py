@@ -16,6 +16,7 @@ import logging
 import math
 import numpy as np
 
+from dehghan_cache.cost_function import compute_c_prime
 from ray.rllib.policy.policy import Policy
 from ray.rllib.policy.sample_batch import SampleBatch
 from ray.rllib.utils.annotations import override, DeveloperAPI
@@ -257,24 +258,6 @@ class DehghanCachePolicy(Policy):
             self._is_lambda_as_w = f['/deghghan_cache_policy'].attrs['is_lambda_as_w']
             self._epsilon = f['/deghghan_cache_policy'].attrs['epsilon']
 
-    def compute_c(self, x: float) -> float:
-        """Computes cost for extra caching storage (See Section IV-B of the ref.). We defined four types of cost
-        functions: Linear, square, cubic, and exponential
-
-        :param x: Size of extra caching storage
-        :return: Cost for extra caching storage usage x
-        """
-
-        if self._c_type == 'square':
-            c = self._c_coeff * (x ** 2)
-        elif self._c_type == 'cubic':
-            c = self._c_coeff * (x ** 3)
-        elif self._c_type == 'exponential' or self._c_type == 'exp':
-            c = self._c_coeff * math.exp(x)
-        else:
-            c = self._c_coeff * x     # c_type == 'linear'
-        return c
-
     def w(self, i):
         """Returns weight of content i
 
@@ -421,15 +404,7 @@ class DehghanCachePolicy(Policy):
         :return: Derivative of cost function for extra caching storage usage x
         """
 
-        if self._c_type == 'square':
-            c_prime = self._c_coeff * 2. * x
-        elif self._c_type == 'cubic':
-            c_prime = self._c_coeff * 3. * x ** 2.
-        elif self._c_type == 'exponential' or self._c_type == 'exp':
-            c_prime = self._c_coeff * math.exp(x)
-        else:
-            c_prime = self._c_coeff     # c_type == 'linear'
-        return c_prime
+        return compute_c_prime(self._c_type, self._c_coeff, x)
 
     def _compute_b(self) -> float:
         """Computes elastic cache size by solving Eq. (10) in the reference. The Eq. (10) is solved by a fixed point

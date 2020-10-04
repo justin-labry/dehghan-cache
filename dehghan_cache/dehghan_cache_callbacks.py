@@ -3,6 +3,7 @@
 import logging
 import numpy as np
 
+from dehghan_cache.cost_function import compute_c
 from ray.rllib.agents.callbacks import DefaultCallbacks
 from ray.rllib.env import BaseEnv
 from ray.rllib.evaluation import MultiAgentEpisode, RolloutWorker
@@ -18,6 +19,8 @@ class DehghanCacheCallbacks(DefaultCallbacks):
     def __init__(self, legacy_callbacks_dict: Dict[str, callable] = None):
         super().__init__(legacy_callbacks_dict)
         self._policy = None
+        self._c_type = None
+        self._c_coeff = None
         self._xi = None
         self._record_interval = None
         self._prev_env_time = None
@@ -26,6 +29,8 @@ class DehghanCacheCallbacks(DefaultCallbacks):
                          episode: MultiAgentEpisode, **kwargs):
         logger.debug('on_episode_start of episode {} is called.'.format(episode.episode_id))
         self._policy = policies['default_policy']
+        self._c_type = self._policy.config['c_type']
+        self._c_coeff = self._policy.config['c_coeff']
         self._xi = self._policy.config['callbacks_config']['xi']
         self._record_interval = self._policy.config['callbacks_config']['record_interval']
         self._prev_env_time = 0.
@@ -79,5 +84,5 @@ class DehghanCacheCallbacks(DefaultCallbacks):
 
         xi = self._xi
         sum_u = sum([self._policy.utility_function.compute_u(i, h) for i, h in hs.items()])
-        c = self._policy.compute_c(b)
+        c = compute_c(self._c_type, self._c_coeff, b)
         return sum_u - xi * c, sum_u, c
