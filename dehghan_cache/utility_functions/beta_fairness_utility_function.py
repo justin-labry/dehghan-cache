@@ -4,6 +4,8 @@ M. Dehghan et al., "A utility optimization approach to network cache design," IE
 pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOCOM 2016).
 """
 
+# Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
+
 import math
 import numpy as np
 
