@@ -1,6 +1,6 @@
 """
-Utility function to make dehghan cache policy simulate a number of cache policy. This is implemented based on following
-reference:
+Utility function to make dehghan cache policy object simulate a number of cache policy. This is implemented based on
+following reference:
 M. Dehghan et al., "A utility optimization approach to network cache design," IEEE/ACM Trans. Netw., vol. 27, no. 3,
 pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOCOM 2016).
 """
@@ -9,16 +9,18 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 
 from abc import *
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
+from dehghan_cache.random_cache_policy import RandomCachePolicy
+from typing import Union
 
 
 class BaseUtilityFunction(metaclass=ABCMeta):
     """Class that represents a utility function
     """
 
-    def __init__(self, policy: DehghanCachePolicy):
+    def __init__(self, policy: Union[DehghanCachePolicy, RandomCachePolicy]):
         """Constructor of base utility function object
 
-        :param policy: DehghanCachePolicy object that uses this utility function object
+        :param policy: Policy object that uses this utility function object
         """
         
         self._policy = policy

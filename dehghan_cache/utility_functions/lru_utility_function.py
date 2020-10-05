@@ -9,9 +9,11 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 import math
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
+from dehghan_cache.random_cache_policy import RandomCachePolicy
 from dehghan_cache.from_contribs.util import inheritdoc
 from dehghan_cache.utility_functions.base_utility_function import BaseUtilityFunction
 from scipy import integrate
+from typing import Union
 
 
 class LruUtilityFunction(BaseUtilityFunction):
@@ -19,10 +21,10 @@ class LruUtilityFunction(BaseUtilityFunction):
     function type should be used with reset TTL cache
     """
 
-    def __init__(self, policy: DehghanCachePolicy, epsilon: float):
+    def __init__(self, policy: Union[DehghanCachePolicy, RandomCachePolicy], epsilon: float):
         """Constructor of utility function to simulate LRU cache
 
-        :param policy: DehghanCachePolicy object that uses this utility function object
+        :param policy: Policy object that uses this utility function object
         :param epsilon: Small instead-of-zero value used for avoiding divide-by-zero error
         """
 

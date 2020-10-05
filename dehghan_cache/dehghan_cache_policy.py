@@ -19,7 +19,7 @@ import numpy as np
 from dehghan_cache.cost_function import compute_c_prime
 from ray.rllib.policy.policy import Policy
 from ray.rllib.policy.sample_batch import SampleBatch
-from ray.rllib.utils.annotations import override, DeveloperAPI
+from ray.rllib.utils.annotations import DeveloperAPI, override
 from scipy import optimize
 
 
