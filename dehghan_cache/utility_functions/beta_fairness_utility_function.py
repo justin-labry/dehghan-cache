@@ -10,7 +10,7 @@ import math
 import numpy as np
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.random_cache_policy import RandomCachePolicy
+from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from dehghan_cache.from_contribs.util import inheritdoc
 from dehghan_cache.utility_functions.base_utility_function import BaseUtilityFunction
 from typing import Union
@@ -20,7 +20,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
     """Class that represents beta fairness utility function (See Section V in the ref.)
     """
 
-    def __init__(self, policy: Union[DehghanCachePolicy, RandomCachePolicy], epsilon: float, beta: float):
+    def __init__(self, policy: Union[DehghanCachePolicy, DummyCachePolicy], epsilon: float, beta: float):
         """Constructor of beta fairness utility function object
 
         :param policy: Policy object that uses this utility function object

@@ -9,7 +9,7 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 
 from abc import *
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.random_cache_policy import RandomCachePolicy
+from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from typing import Union
 
 
@@ -17,7 +17,7 @@ class BaseUtilityFunction(metaclass=ABCMeta):
     """Class that represents a utility function
     """
 
-    def __init__(self, policy: Union[DehghanCachePolicy, RandomCachePolicy]):
+    def __init__(self, policy: Union[DehghanCachePolicy, DummyCachePolicy]):
         """Constructor of base utility function object
 
         :param policy: Policy object that uses this utility function object

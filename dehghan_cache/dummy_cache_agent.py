@@ -1,4 +1,6 @@
-"""Random network caching agent that may be used as a counterpart of Dehghan's network caching agent
+"""Dummy network caching agent that may be useful for performance monitoring-only purpose. For example, we may use this
+dummy agent as a passive one that measures the performance of self-act caching environment such as LFU, LRU or FIFO
+algorithm case. Of course, the self-act environment will ignore the random actions from dummy agent
 """
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
@@ -6,7 +8,7 @@
 import logging
 
 from dehghan_cache.dehghan_cache_callbacks import DehghanCacheCallbacks
-from dehghan_cache.random_cache_policy import RandomCachePolicy
+from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
 from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
@@ -73,9 +75,9 @@ def execution_plan(workers: WorkerSet, config: dict):
     return StandardMetricsReporting(train_op, workers, config)
 
 
-RandomCacheAgent = build_trainer(
-    name="RandomCache",
-    default_policy=RandomCachePolicy,
+DummyCacheAgent = build_trainer(
+    name="DummyCache",
+    default_policy=DummyCachePolicy,
     default_config=DEFAULT_CONFIG,
     validate_config=validate_config,
     get_initial_state=None,

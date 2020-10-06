@@ -9,7 +9,7 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 import math
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.random_cache_policy import RandomCachePolicy
+from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from dehghan_cache.from_contribs.util import inheritdoc
 from dehghan_cache.utility_functions.base_utility_function import BaseUtilityFunction
 from typing import Union
@@ -20,7 +20,7 @@ class FifoUtilityFunction(BaseUtilityFunction):
     function type should be used with non-reset TTL cache
     """
 
-    def __init__(self, policy: Union[DehghanCachePolicy, RandomCachePolicy], epsilon: float):
+    def __init__(self, policy: Union[DehghanCachePolicy, DummyCachePolicy], epsilon: float):
         """Constructor of utility function to simulate FIFO cache
 
         :param policy: Policy object that uses this utility function object

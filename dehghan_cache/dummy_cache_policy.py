@@ -1,4 +1,6 @@
-"""Random network caching policy that may be used as a counterpart of Dehghan's network caching algorithm
+"""Dummy network caching policy that may be useful for performance monitoring-only purpose. For example, we can use this
+dummy policy as a passive one that measures the performance of self-act caching environment such as LFU, LRU or FIFO
+algorithm case.  Of course, the self-act environment will ignore the random actions from dummy policy
 """
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
@@ -17,8 +19,8 @@ from ray.rllib.utils.annotations import DeveloperAPI, override
 logger = logging.getLogger(__name__)
 
 
-class RandomCachePolicy(RandomPolicy):
-    """class that implements random caching algorithm as a RLlib policy
+class DummyCachePolicy(RandomPolicy):
+    """class that implements dummy caching policy on RLlib
     """
 
     @DeveloperAPI
