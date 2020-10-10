@@ -42,7 +42,7 @@ class DehghanCacheCallbacks(DefaultCallbacks):
         self._xi = self._policy.config['callbacks_config']['xi']
         self._record_interval = self._policy.config['callbacks_config']['record_interval']
         self._prev_env_time = 0.
-        self._use_influxdb_log = self._policy.config['callback_config']['use_influxdb_log']
+        self._use_influxdb_log = self._policy.config['callbacks_config']['use_influxdb_log']
         if self._use_influxdb_log:
             if not self._influxdb_collector:
                 self._influxdb_collector = InfluxDBCollector()
