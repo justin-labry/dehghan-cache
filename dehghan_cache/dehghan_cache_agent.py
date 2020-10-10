@@ -10,7 +10,7 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 import logging
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.dehghan_cache_callbacks import DehghanCacheCallbacks
+from dehghan_cache.evaluation.dehghan_cache_callbacks import DehghanCacheCallbacks
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
 from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
@@ -29,7 +29,17 @@ DEFAULT_CONFIG = with_common_config({
     'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
     'callbacks_config': {                   # Configs for callbacks object
         'xi': 5.,
-        'record_interval': 1.
+        'record_interval': 1.,
+        'use_influxdb_log': False,          # Whether to log experimental results to InfluxDB
+        'influxdb_log_config': {            # Configs for InfluxDB logging
+            'host': 'localhost',
+            'port': '8086',
+            'username': 'default_user',
+            'password': 'default_password',
+            'database': 'dehghan_simu_result',
+            'agent_decision_interval': '2019/10/09-01:00:00',
+            'virtual_simu_start_time': 1.
+        }
     },
     "checkpoint_json_indent": 4,            # Number of indentation of JSON document for checkpoint
     'is_reset': False,                      # Whether the cache policy is reset or non-reset

@@ -1,12 +1,11 @@
-"""Dummy network caching policy that may be useful for performance monitoring-only purpose. For example, we can use this
+"""Dummy network caching policy that may be useful for performance monitoring-only purpose. For example, we may use this
 dummy policy as a passive one that measures the performance of self-act caching environment such as LFU, LRU or FIFO
-algorithm case.  Of course, the self-act environment will ignore the random actions from dummy policy
+algorithm case. Of course, the self-act environment will ignore the random actions from dummy policy
 """
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
 
-import dehghan_cache.utility_functions
 import gym
 import logging
 import numpy as np
@@ -40,6 +39,7 @@ class DummyCachePolicy(RandomPolicy):
 
         self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
 
+        import dehghan_cache.utility_functions
         if self._utility_type == 'fifo':
             self._u = dehghan_cache.utility_functions.FifoUtilityFunction(self, self._epsilon)
         elif self._utility_type == 'lru':
@@ -60,7 +60,8 @@ class DummyCachePolicy(RandomPolicy):
         # Content last request time vector. This is used only when config['is_lambda_as_w'] == True
         self._last_req_times = np.zeros(shape=(self._n,), dtype=np.float)
 
-        # Update rate of lambda (content request rate). This is used only when config['is_lambda_as_w'] == True
+        # Update rate of lambda (content request rate). This is used only when config['is_lambda_as_
+        # w'] == True
         self._lambda_update_rate = config['lambda_update_rate']
 
         if self._is_lambda_as_w:
@@ -77,10 +78,10 @@ class DummyCachePolicy(RandomPolicy):
         """
 
         if self._is_lambda_as_w:
-            infos = sample_batch[SampleBatch.INFOS]
-            for info in infos:
-                i = info['i']
-                t = info['t']
+            observations = sample_batch[SampleBatch.CUR_OBS]
+            for obs in observations:
+                i = int(obs[0])
+                t = obs[1]
                 w = self._ws[i]
                 t0 = self._last_req_times[i]
                 mu = t - t0

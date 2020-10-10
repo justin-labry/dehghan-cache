@@ -7,7 +7,7 @@ algorithm case. Of course, the self-act environment will ignore the random actio
 
 import logging
 
-from dehghan_cache.dehghan_cache_callbacks import DehghanCacheCallbacks
+from dehghan_cache.evaluation.dehghan_cache_callbacks import DehghanCacheCallbacks
 from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
@@ -22,12 +22,21 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
-    "min_iter_time_s": 1,
     "train_batch_size": 1,
     'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
     'callbacks_config': {                   # Configs for callbacks object
         'xi': 5.,
-        'record_interval': 1.
+        'record_interval': 1.,
+        'use_influxdb_log': False,          # Whether to log experimental results to InfluxDB
+        'influxdb_log_config': {            # Configs for InfluxDB logging
+            'host': 'localhost',
+            'port': '8086',
+            'username': 'default_user',
+            'password': 'default_password',
+            'database': 'dummy_simu_result',
+            'agent_decision_interval': '2019/10/09-01:00:00',
+            'virtual_simu_start_time': 1.
+        }
     },
 
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
