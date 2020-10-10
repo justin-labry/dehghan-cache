@@ -24,7 +24,6 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
-    "min_iter_time_s": 1,
     "train_batch_size": 1,
     'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
     'callbacks_config': {                   # Configs for callbacks object
