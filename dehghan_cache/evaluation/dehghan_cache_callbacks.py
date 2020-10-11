@@ -22,7 +22,7 @@ class DehghanCacheCallbacks(DefaultCallbacks):
         self._c_type = None
         self._c_coeff = None
         self._xi = None
-        self._record_interval = None
+        self._perf_measure_interval = None
         self._prev_env_time = None
         self._use_influxdb_log = False
         self._influxdb_collector = None
@@ -40,7 +40,7 @@ class DehghanCacheCallbacks(DefaultCallbacks):
         self._c_type = self._policy.config['c_type']
         self._c_coeff = self._policy.config['c_coeff']
         self._xi = self._policy.config['callbacks_config']['xi']
-        self._record_interval = self._policy.config['callbacks_config']['record_interval']
+        self._perf_measure_interval = self._policy.config['callbacks_config']['perf_measure_interval']
         self._prev_env_time = 0.
         self._use_influxdb_log = self._policy.config['callbacks_config']['use_influxdb_log']
         if self._use_influxdb_log:
@@ -64,7 +64,8 @@ class DehghanCacheCallbacks(DefaultCallbacks):
         else:
             logger.debug('last_info={}'.format(last_info))
             env_time = last_info['env_time']
-            if (int(env_time / self._record_interval) - int(self._prev_env_time / self._record_interval)) >= 1.:
+            if ((int(env_time / self._perf_measure_interval) -
+                 int(self._prev_env_time / self._perf_measure_interval)) >= 1.):
                 hs = last_info['hit_prob_estimation']
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
