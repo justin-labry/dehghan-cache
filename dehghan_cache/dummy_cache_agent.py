@@ -21,12 +21,15 @@ logger = logging.getLogger(__name__)
 
 
 DEFAULT_CONFIG = with_common_config({
+    'num_workers': 0,
     "rollout_fragment_length": 1,
     "train_batch_size": 1,
     'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
     'callbacks_config': {                   # Configs for callbacks object
-        'xi': 5.,
-        'record_interval': 1.,
+        # Importance weight for cache cost in performance objective compared to utility
+        'xi': 0.,
+
+        'perf_measure_interval': 1.,
         'use_influxdb_log': False,          # Whether to log experimental results to InfluxDB
         'influxdb_log_config': {            # Configs for InfluxDB logging
             'host': 'localhost',
@@ -65,7 +68,6 @@ DEFAULT_CONFIG = with_common_config({
 
 def validate_config(config: dict):
     config['rollout_fragment_length'] = 1
-    config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
     config['utility_type'] = config['utility_type'].lower()
     config['c_type'] = config['c_type'].lower()
