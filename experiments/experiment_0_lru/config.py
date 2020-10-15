@@ -4,10 +4,11 @@ from icarus.util import Tree
 
 # ============================== CONSTANTS FOR AGENT AND ICARUS-SIM SETTINGS ==============================
 EPISODES_PER_ITER = 1               # Number of episodes for each training iteration
-XI = 0                              # Importance weight for cache cost in performance objective compared to utility
+XI = 0.                             # Importance weight for cache cost in performance objective compared to utility
 PERF_MEASURE_INTERVAL = 100.        # Interval of performance measurements (seconds). Recommended >= 100
 USE_INFLUXDB_LOG = False            # Whether to log experimental results to InfluxDB
-UTILITY_TYPE = 'lru'                # Type of utility function
+UTILITY_TYPE = 'beta-fairness'      # Type of utility function
+UTILITY_BETA = 2.                   # Beta parameter for beta-fairness utility function
 
 # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
 C_TYPE = 'linear'
@@ -100,7 +101,7 @@ experiment = Tree()
 
 experiment['topology']['name'] = 'PATH'                 # Specifies network topology
 experiment['topology']['n'] = 3                         # Number of nodes
-experiment['topology']['delay'] = 10                    # Transmission delay of every link in topology
+experiment['topology']['delay'] = 10.                   # Transmission delay of every link in topology
 experiment['workload']['name'] = WORKLOAD_NAME          # Workload name
 experiment['workload']['n_contents'] = CONTENT_MAX      # Number of contents
 
