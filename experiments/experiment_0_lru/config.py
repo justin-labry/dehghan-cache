@@ -34,13 +34,13 @@ WORKLOAD_NAME = 'STATIONARY'        # For stationary workload
 # WORKLOAD_NAME = 'NON-STATIONARY'    # For non-stationary workload
 
 # ===== Effective for only stationary workload =====
-WORKLOAD_RATE = 100     # Workload generation rate
+WORKLOAD_RATE = 100.    # Workload generation rate
 WORKLOAD_ALPHA = 1.0    # Alpha parameter of workload generator
 # ==================================================
 
 # ===== Effective for only non-stationary workload =====
 DURATIONS = [PERF_MEASURE_INTERVAL * 2, PERF_MEASURE_INTERVAL * 2]  # Durations of workloads
-RATES = [100, 50]       # Workload generation rates
+RATES = [100., 50.]     # Workload generation rates
 ALPHAS = [1., 0.7]      # Alpha parameters of workload generators
 BETAS = [0., 0.]        # Beta parameters of workload generators
 # ======================================================
