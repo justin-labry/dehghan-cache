@@ -17,12 +17,14 @@ logger = logging.getLogger(__name__)
 class PerfTestCallbacks(DehghanCacheCallbacks):
     DEFAULT_CONFIG = {
         'hit_prob_update_rate': 0.01,
+        'result_output_file_name': 'perf_test_results'
     }
 
     @inheritdoc(DehghanCacheCallbacks)
     def __init__(self, legacy_callbacks_dict: Dict[str, callable] = None):
         super().__init__(legacy_callbacks_dict)
         self._hit_probabilities = None
+        self._result_output_file_name = None
         self._hit_prob_update_rate = None
 
     @inheritdoc(DehghanCacheCallbacks)
@@ -30,6 +32,7 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
         self._hit_prob_update_rate = self._policy.config['callbacks_config']['hit_prob_update_rate']
+        self._result_output_file_name = self._policy.config['callbacks_config']['result_output_file_name']
         self._hit_probabilities = np.zeros(self._policy.n, dtype=np.float)
 
     @inheritdoc(DehghanCacheCallbacks)
@@ -47,4 +50,4 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                        episode: MultiAgentEpisode, **kwargs):
         xs = np.array(range(0, self._policy.n), dtype=np.int)
-        np.savez('perf_test_results', x=xs, y=self._hit_probabilities)
+        np.savez(self._result_output_file_name, x=xs, y=self._hit_probabilities)
