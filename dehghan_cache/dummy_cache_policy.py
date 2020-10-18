@@ -80,8 +80,8 @@ class DummyCachePolicy(RandomPolicy):
         if self._is_lambda_as_w:
             observations = sample_batch[SampleBatch.CUR_OBS]
             for obs in observations:
-                i = int(obs[0])
-                t = obs[1]
+                t = obs[0]
+                i = int(obs[1])
                 w = self._ws[i]
                 t0 = self._last_req_times[i]
                 mu = t - t0
