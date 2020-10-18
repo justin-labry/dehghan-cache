@@ -7,7 +7,7 @@ algorithm case. Of course, the self-act environment will ignore the random actio
 
 import logging
 
-from dehghan_cache.evaluation.dehghan_cache_callbacks import DehghanCacheCallbacks
+from dehghan_cache.evaluation import PerfTestCallbacks
 from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
@@ -24,35 +24,20 @@ DEFAULT_CONFIG = with_common_config({
     'num_workers': 0,
     "rollout_fragment_length": 1,
     "train_batch_size": 1,
-    'callbacks': DehghanCacheCallbacks,     # Callbacks class for logging custom performance metrics
-    'callbacks_config': {                   # Configs for callbacks object
-        # Importance weight for cache cost in performance objective compared to utility
-        'xi': 0.,
-
-        'perf_measure_interval': 1.,
-        'use_influxdb_log': False,          # Whether to log experimental results to InfluxDB
-        'influxdb_log_config': {            # Configs for InfluxDB logging
-            'host': 'localhost',
-            'port': '8086',
-            'username': 'default_user',
-            'password': 'default_password',
-            'database': 'dummy_simu_result',
-            'agent_decision_interval': '2019/10/09-01:00:00',
-            'virtual_simu_start_time': 1.
-        }
-    },
+    'callbacks': PerfTestCallbacks,                         # Callbacks class for logging custom performance metrics
+    'callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,   # Configs for callbacks object
 
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     'utility_type': 'beta-fairness',
 
-    'utility_config': {         # Configs for utility function object
+    'utility_config': {                                     # Configs for utility function object
 
         # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref.)
         'beta': 1.
     },
-    'n': 16,                    # Number of contents
-    'w': 1,                     # Weight of each content
-    's': 1,                     # Size of each content
+    'n': 16,                                                # Number of contents
+    'w': 1,                                                 # Weight of each content
+    's': 1,                                                 # Size of each content
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',
