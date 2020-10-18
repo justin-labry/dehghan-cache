@@ -82,15 +82,21 @@ class DehghanCachePolicy(Policy):
         # Whether if we use arrival rate lambda as weight for each content
         self._is_lambda_as_w = config['is_lambda_as_w']
 
-        self._alpha = 0                     # Lagrange multiplier (See Section IV in the ref.)
+        self._is_elastic_b = config['is_elastic_b']     # Whether cache size is elastic or not
+
+        # Cache size update interval. 0 means that cache size is updated for each action
+        self._b_update_interval = config['b_update_interval']
+
+        self._alpha = 0.                    # Lagrange multiplier (See Section IV in the ref.)
+        self._prev_env_time = 0.            # Previous decision making time in environment
 
         if self._is_lambda_as_w:
             self._ws = self._ws * 0.        # Set _ws[i] as zero if we use arrival rate as weight
 
         self._learn_one_step = {
-            'primal': lambda i, r, hit: self._learn_one_step_primal(i, r, hit=hit),
-            'dual': lambda i, r, hit: self._learn_one_step_dual(i, r, hit=hit),
-            'primal-dual': lambda i, r, hit: self._learn_one_step_primal_dual(i, r, hit=hit)
+            'primal': lambda env_time, i, r, hit: self._learn_one_step_primal(env_time, i, r, hit=hit),
+            'dual': lambda env_time, i, r, hit: self._learn_one_step_dual(env_time, i, r, hit=hit),
+            'primal-dual': lambda env_time, i, r, hit: self._learn_one_step_primal_dual(env_time, i, r, hit=hit)
         }
         self._ws[0] = self._ss[0] = self._hs[0] = self._ts[0] = self._ks[0] = 0.
         super().__init__(observation_space, action_space, config)
@@ -140,12 +146,14 @@ class DehghanCachePolicy(Policy):
 
         observations = sample_batch[SampleBatch.CUR_OBS]
         for obs in observations:
-            i = int(obs[0])
-            r = obs[1]
-            hit = obs[2] == 1.
+            env_time = obs[0]
+            i = int(obs[1])
+            r = obs[2]
+            hit = obs[3] == 1.
             if self._is_lambda_as_w:
                 self._ws[i] = self._estimate_lambda(i, r)
-            self._learn_one_step[self._alg_type](i, r, hit)
+            self._learn_one_step[self._alg_type](env_time, i, r, hit)
+            self._prev_env_time = env_time
         return {}
 
     @override(Policy)
@@ -303,9 +311,10 @@ class DehghanCachePolicy(Policy):
 
         return self._ks[i]
 
-    def _learn_one_step_primal(self, i: int, r: float, **kwargs):
+    def _learn_one_step_primal(self, env_time: float, i: int, r: float, **kwargs):
         """Controls TTL value of content i and cache size by obtaining the primal solution of Eq. (9) in the ref.
 
+        :param env_time: Current time in environment
         :param i: Content ID
         :param r: Remaining TTL of content i in the cache when it is requested
         """
@@ -327,11 +336,16 @@ class DehghanCachePolicy(Policy):
         self._ts[i] = max(0., t + k * (u_prime - s * c_prime))
 
         self._hs[i] = self._compute_h(i, r)     # Hit probability of content i
-        self._b = self._compute_b()     # Updates cache size by solving Eq. (10) in the ref.
 
-    def _learn_one_step_dual(self, i: int, r: float, **kwargs):
+        if self._is_elastic_b:
+            if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
+                                                  int(self._prev_env_time / self._b_update_interval) >= 1.)):
+                self._b = self._compute_b()     # Updates cache size by solving Eq. (10) in the ref.
+
+    def _learn_one_step_dual(self, env_time: float, i: int, r: float, **kwargs):
         """Controls TTL value of content i by obtaining the dual solution of Eq. (3) in the ref.
 
+        :param env_time: Current time in environment
         :param i: Content ID
         :param r: Remaining TTL of content i in the cache when it is requested
         """
@@ -353,10 +367,11 @@ class DehghanCachePolicy(Policy):
         # Gradient ascent control of alpha (See Section VII-A of the ref.)
         self._alpha = max(0., alpha + gamma * (b_c - b))
 
-    def _learn_one_step_primal_dual(self, i: int, r: float, hit: bool, **kwargs):
+    def _learn_one_step_primal_dual(self, env_time: float, i: int, r: float, hit: bool, **kwargs):
         """Controls TTL value of content i and cache size by obtaining the primal-dual solution of Eq. (3) or Eq. (9)
         in the ref.
 
+        :param env_time: Current time in environment
         :param i: Content ID
         :param r: Remaining TTL of content i in the cache when it is requested
         :param hit: Whether the requested content i is hit or missed in cache
@@ -378,7 +393,10 @@ class DehghanCachePolicy(Policy):
         # Gradient ascent control for alpha (See the beginning of Section VII-C in the ref.)
         self._alpha = alpha + gamma * (b_c - b)
 
-        self._b = self._compute_b()     # Updates cache size by solving Eq. (10) in the ref.
+        if self._is_elastic_b:
+            if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
+                                                  int(self._prev_env_time / self._b_update_interval) >= 1.)):
+                self._b = self._compute_b()     # Updates cache size by solving Eq. (10) in the ref.
 
     def _compute_h(self, i: int, r: float) -> float:
         """Computes hit probability of content i
