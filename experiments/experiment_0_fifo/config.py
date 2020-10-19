@@ -15,43 +15,43 @@ UTILITY_BETA = 2.                       # Beta parameter for beta-fairness utili
 # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
 C_TYPE = 'linear'
 
-C_COEFF = 0.01                      # Coefficient of cost function for extra storage
-IS_LABMDA_AS_W = True               # Whether lambda as w
+C_COEFF = 0.01                          # Coefficient of cost function for extra storage
+IS_LABMDA_AS_W = True                   # Whether lambda as w
 
 # Update rate of lambda (content request rate). This is used only when config['is_lambda_as_w'] == True
 LAMBDA_UPDATE_RATE = 0.1
 
-TTLSIM_CONFIG_PATH = 'config.py'    # Config file name for icarus-sim
-ICARUS_OUTPUT = 'result.pickle'     # Icarus simulation output
+TTLSIM_CONFIG_PATH = 'config.py'        # Config file name for icarus-sim
+ICARUS_OUTPUT = 'result.pickle'         # Icarus simulation output
 
 # NUM_PERF_MEASURE has two different meanings as:
 # (1) Stationary case: the number of performance measurements in an episode
 # (2) Non-stationary case: the number of repeats of a set of patterns in an episode
 NUM_PERF_MEASURE = 50
 
-WORKLOAD_N_WARM_UP = 0          # Number of sessions during warm-up period of simulation
+WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 
 # Workload name
-WORKLOAD_NAME = 'STATIONARY'        # For stationary workload
-# WORKLOAD_NAME = 'NON-STATIONARY'    # For non-stationary workload
+WORKLOAD_NAME = 'STATIONARY'            # For stationary workload
+# WORKLOAD_NAME = 'NON-STATIONARY'        # For non-stationary workload
 
 # ===== Effective for only stationary workload =====
-WORKLOAD_RATE = 100.    # Workload generation rate
-WORKLOAD_ALPHA = 1.0    # Alpha parameter of workload generator
+WORKLOAD_RATE = 100.                    # Workload generation rate
+WORKLOAD_ALPHA = 1.0                    # Alpha parameter of workload generator
 # ==================================================
 
 # ===== Effective for only non-stationary workload =====
 DURATIONS = [PERF_MEASURE_INTERVAL * 2, PERF_MEASURE_INTERVAL * 2]  # Durations of workloads
-RATES = [100., 50.]     # Workload generation rates
-ALPHAS = [1., 0.7]      # Alpha parameters of workload generators
-BETAS = [0., 0.]        # Beta parameters of workload generators
+RATES = [100., 50.]                     # Workload generation rates
+ALPHAS = [1., 0.7]                      # Alpha parameters of workload generators
+BETAS = [0., 0.]                        # Beta parameters of workload generators
 # ======================================================
 
 # ===== Effective for only non-stationary workload =====
-WORKLOAD_TIMES = [0]    # Beginning times of workloads. The first one should be 0.
-WORKLOAD_ALPHAS = []    # Alpha parameters of workloads
-WORKLOAD_BETAS = []     # Beta parameters of workloads
-WORKLOAD_RATES = []     # Arrival rates of workloads
+WORKLOAD_TIMES = [0]                    # Beginning times of workloads. The first one should be 0.
+WORKLOAD_ALPHAS = []                    # Alpha parameters of workloads
+WORKLOAD_BETAS = []                     # Beta parameters of workloads
+WORKLOAD_RATES = []                     # Arrival rates of workloads
 n_measured = 0
 t = 0.
 for i in range(NUM_PERF_MEASURE):
@@ -81,17 +81,15 @@ CACHE_RATIO = float(CACHE_SIZE_MIN / CONTENT_MAX)   # Ratio of cache per number 
 # =========================================================================================================
 
 # ============================== GENERAL SETTINGS ==============================
-LOG_LEVEL = 'INFO'              # Output level of logging package
+LOG_LEVEL = 'INFO'                      # Output level of logging package
 
 # Indicates whether simulation is run in parallel, or not (It should be 'False' for IcarusGym)
 PARALLEL_EXECUTION = False
 
-RESULTS_FORMAT = 'PICKLE'       # Format of output file
-N_REPLICATIONS = 1              # Number of replicated run of each simulation scenario
+RESULTS_FORMAT = 'PICKLE'               # Format of output file
+N_REPLICATIONS = 1                      # Number of replicated run of each simulation scenario
 CACHING_GRANULARITY = 'OBJECT'
-
-# Specifies data collectors active in simulation
-DATA_COLLECTORS = ['CACHE_HIT_RATIO', 'LATENCY', 'LINK_LOAD', 'PATH_STRETCH']
+DATA_COLLECTORS = ['CACHE_HIT_RATIO']   # Specifies data collectors active in simulation
 # ==============================================================================
 
 # ============================== EXPERIMENT SETTINGS ==============================
@@ -127,10 +125,7 @@ else:
 experiment['content_placement']['name'] = 'UNIFORM'     # Specifies content source deployment
 experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placement
 experiment['strategy']['name'] = 'SELF_ACT_LCE'         # Specifies cache strategy
-
-# Specifies number of contents in observation object. '100' means that 100-most popular contents are only observed
-experiment['strategy']['tau'] = PERF_MEASURE_INTERVAL
-
+experiment['strategy']['tau'] = PERF_MEASURE_INTERVAL   # Tau parameter of self-act LCE strategy
 experiment['cache_policy']['name'] = 'FIFO'             # Specifies cache policy
 
 # Size of cache in each node. If experiment['workload']['n_contents'] == 100 and

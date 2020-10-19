@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 
 class PerfTestCallbacks(DehghanCacheCallbacks):
     DEFAULT_CONFIG = {
-        'hit_prob_update_rate': 0.01,
-        'result_output_file_name': 'perf_test_results'
+        'hit_prob_update_rate': 0.01,                   # Hit probability update rate of callbacks
+        'result_output_file_name': 'perf_test_results'  # Result output file name of callbacks
     }
 
     @inheritdoc(DehghanCacheCallbacks)
