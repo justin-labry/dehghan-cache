@@ -16,9 +16,10 @@ def main():
                   'output': conf.ICARUS_OUTPUT,
                   'content_max': conf.CONTENT_MAX}
     config = {'timesteps_per_iteration': conf.EPISODES_PER_ITER * conf.WORKLOAD_N_MEASURED,
-              'callbacks_config': {'xi': conf.XI,
-                                   'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
-                                   'use_influxdb_log': conf.USE_INFLUXDB_LOG},
+              'callbacks': conf.CALLBACKS,
+              'main_experiment_callbacks_config': {'xi': conf.XI,
+                                                   'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
+                                                   'use_influxdb_log': conf.USE_INFLUXDB_LOG},
               'utility_type': conf.UTILITY_TYPE,
               'utility_config': {'beta': conf.UTILITY_BETA},
               'n': conf.CONTENT_MAX,

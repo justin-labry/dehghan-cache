@@ -1,14 +1,16 @@
 from collections import deque
+from dehghan_cache.evaluation import MainExperimentCallbacks
 from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR AGENT AND ICARUS-SIM SETTINGS ==============================
-EPISODES_PER_ITER = 1               # Number of episodes for each training iteration
-XI = 0.                             # Importance weight for cache cost in performance objective compared to utility
-PERF_MEASURE_INTERVAL = 100.        # Interval of performance measurements (seconds). Recommended >= 100
-USE_INFLUXDB_LOG = False            # Whether to log experimental results to InfluxDB
-UTILITY_TYPE = 'beta-fairness'      # Type of utility function
-UTILITY_BETA = 2.                   # Beta parameter for beta-fairness utility function
+EPISODES_PER_ITER = 1                   # Number of episodes for each training iteration
+CALLBACKS = MainExperimentCallbacks     # Callbacks class for logging custom performance metrics
+XI = 0.                                 # Importance weight for cache cost in performance objective compared to utility
+PERF_MEASURE_INTERVAL = 100.            # Interval of performance measurements (seconds). Recommended >= 100
+USE_INFLUXDB_LOG = False                # Whether to log experimental results to InfluxDB
+UTILITY_TYPE = 'beta-fairness'          # Type of utility function
+UTILITY_BETA = 2.                       # Beta parameter for beta-fairness utility function
 
 # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
 C_TYPE = 'linear'
