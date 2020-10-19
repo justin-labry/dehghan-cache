@@ -40,7 +40,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         if beta == 1.:
             return w * math.log(max(h, self._epsilon))
         else:
-            return w * h ** (1. - beta) / (1. - beta)
+            return w * max(h, self._epsilon) ** (1. - beta) / (1. - beta)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime(self, i: int, h: float) -> float:
