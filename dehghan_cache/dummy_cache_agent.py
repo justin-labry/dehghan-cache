@@ -7,7 +7,7 @@ algorithm case. Of course, the self-act environment will ignore the random actio
 
 import logging
 
-from dehghan_cache.evaluation import PerfTestCallbacks
+from dehghan_cache.evaluation import MainExperimentCallbacks, PerfTestCallbacks
 from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
@@ -24,20 +24,23 @@ DEFAULT_CONFIG = with_common_config({
     'num_workers': 0,
     "rollout_fragment_length": 1,
     "train_batch_size": 1,
-    'callbacks': PerfTestCallbacks,                         # Callbacks class for logging custom performance metrics
-    'callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,   # Configs for callbacks object
+    'callbacks': PerfTestCallbacks,     # Callbacks class for logging custom performance metrics
+    'perf_test_callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,     # Configs for PerfTestCallbacks
+
+    # Configs for MainExperimentCallbacks
+    'main_experiment_callbacks_config': MainExperimentCallbacks.DEFAULT_CONFIG,
 
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     'utility_type': 'beta-fairness',
 
-    'utility_config': {                                     # Configs for utility function object
+    'utility_config': {                 # Configs for utility function object
 
         # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref.)
         'beta': 1.
     },
-    'n': 16,                                                # Number of contents
-    'w': 1,                                                 # Weight of each content
-    's': 1,                                                 # Size of each content
+    'n': 16,                            # Number of contents
+    'w': 1,                             # Weight of each content
+    's': 1,                             # Size of each content
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',

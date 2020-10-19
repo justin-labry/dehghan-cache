@@ -10,7 +10,7 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 import logging
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.evaluation import PerfTestCallbacks
+from dehghan_cache.evaluation import MainExperimentCallbacks, PerfTestCallbacks
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
 from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
@@ -25,10 +25,14 @@ logger = logging.getLogger(__name__)
 DEFAULT_CONFIG = with_common_config({
     "rollout_fragment_length": 1,
     "train_batch_size": 1,
-    'callbacks': PerfTestCallbacks,                         # Callbacks class for logging custom performance metrics
-    'callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,   # Configs for callbacks object
-    "checkpoint_json_indent": 4,                            # Number of indentation of JSON document for checkpoint
-    'is_reset': False,                                      # Whether the cache policy is reset or non-reset
+    'callbacks': PerfTestCallbacks,     # Callbacks class for logging custom performance metrics
+    'perf_test_callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,     # Configs for PerfTestCallbacks
+
+    # Configs for MainExperimentCallbacks
+    'main_experiment_callbacks_config': MainExperimentCallbacks.DEFAULT_CONFIG,
+
+    "checkpoint_json_indent": 4,        # Number of indentation of JSON document for checkpoint
+    'is_reset': False,                  # Whether the cache policy is reset or non-reset
 
     # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
     'alg_type': 'primal-dual',

@@ -20,9 +20,9 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         # Importance weight for cache cost in performance objective compared to utility
         'xi': 5.,
 
-        'perf_measure_interval': 1.,
-        'use_influxdb_log': False,  # Whether to log experimental results to InfluxDB
-        'influxdb_log_config': {    # Configs for InfluxDB logging
+        'perf_measure_interval': 1.,    # Performance measurement interval
+        'use_influxdb_log': False,      # Whether to log experimental results to InfluxDB
+        'influxdb_log_config': {        # Configs for InfluxDB logging
             'host': 'localhost',
             'port': '8086',
             'username': 'default_user',
@@ -55,9 +55,9 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
-        self._xi = self._policy.config['callbacks_config']['xi']
-        self._perf_measure_interval = self._policy.config['callbacks_config']['perf_measure_interval']
-        self._use_influxdb_log = self._policy.config['callbacks_config']['use_influxdb_log']
+        self._xi = self._policy.config['main_experiment_callbacks_config']['xi']
+        self._perf_measure_interval = self._policy.config['main_experiment_callbacks_config']['perf_measure_interval']
+        self._use_influxdb_log = self._policy.config['main_experiment_callbacks_config']['use_influxdb_log']
         if self._use_influxdb_log:
             if not self._influxdb_collector:
                 self._influxdb_collector = InfluxDBCollector()

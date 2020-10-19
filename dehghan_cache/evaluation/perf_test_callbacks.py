@@ -31,8 +31,8 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
-        self._hit_prob_update_rate = self._policy.config['callbacks_config']['hit_prob_update_rate']
-        self._result_output_file_name = self._policy.config['callbacks_config']['result_output_file_name']
+        self._hit_prob_update_rate = self._policy.config['perf_test_callbacks_config']['hit_prob_update_rate']
+        self._result_output_file_name = self._policy.config['perf_test_callbacks_config']['result_output_file_name']
         self._hit_probabilities = np.zeros(self._policy.n, dtype=np.float)
 
     @inheritdoc(DehghanCacheCallbacks)
