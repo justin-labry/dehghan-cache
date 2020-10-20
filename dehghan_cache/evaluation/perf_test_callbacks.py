@@ -38,11 +38,11 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
         last_obs = episode.last_observation_for()
-        i = last_obs[1]
+        i = int(last_obs[1])
         hit = last_obs[2]
         h = self._hit_probabilities[i]
         h_ = 1. if hit else 0.
-        r = self._hit_probabilities
+        r = self._hit_prob_update_rate
         h = (1. - r) * h + r * h_
         self._hit_probabilities[i] = h
 
