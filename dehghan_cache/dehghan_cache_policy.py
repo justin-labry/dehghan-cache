@@ -131,7 +131,7 @@ class DehghanCachePolicy(Policy):
         "f2": [BATCH_SIZE, ...]}
         """
 
-        is_ = list(map(lambda obs: int(obs[0]), obs_batch))
+        is_ = list(map(lambda obs: int(obs[1]), obs_batch))
         ts = list(map(lambda i: self._ts[i], is_))
         actions = list(map(lambda t: (np.array(t, dtype=np.uint32), np.array(self._b, dtype=np.uint32)), ts))
         return actions, [], {}
