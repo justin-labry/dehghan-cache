@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 DEFAULT_CONFIG = with_common_config({
+    'num_workers': 0,
     "rollout_fragment_length": 1,
     "train_batch_size": 1,
     'callbacks': PerfTestCallbacks,     # Callbacks class for logging custom performance metrics
@@ -40,25 +41,25 @@ DEFAULT_CONFIG = with_common_config({
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     'utility_type': 'beta-fairness',
 
-    'utility_config': {         # Configs for utility function object
+    'utility_config': {                 # Configs for utility function object
 
         # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref.)
         'beta': 1.
     },
-    'n': 16,                        # Number of contents
-    'w': 1,                         # Weight of each content
-    's': 1,                         # Size of each content
-    'b_initial': 5,                 # Initial cache size
-    't_default': 4.0,               # Default time-to-live (TTL) value for unseen content
+    'n': 16,                            # Number of contents
+    'w': 1,                             # Weight of each content
+    's': 1,                             # Size of each content
+    'b_initial': 5,                     # Initial cache size
+    't_default': 4.0,                   # Default time-to-live (TTL) value for unseen content
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',
 
-    'c_coeff': 0.01,            # Coefficient of cost function for extra storage
-    'lr_k': 0.001,              # TTL update rate for each content
-    'lr_gamma': 0.001,          # Update rate for Lagrange multiplier (See Section VII in the ref.)
-    'is_lambda_as_w': True,     # Whether lambda as w
-    'epsilon': 1e-9,            # Small instead-of-zero value used for avoiding divide-by-zero error
+    'c_coeff': 0.01,                    # Coefficient of cost function for extra storage
+    'lr_k': 0.001,                      # TTL update rate for each content
+    'lr_gamma': 0.001,                  # Update rate for Lagrange multiplier (See Section VII in the ref.)
+    'is_lambda_as_w': True,             # Whether lambda as w
+    'epsilon': 1e-9,                    # Small instead-of-zero value used for avoiding divide-by-zero error
 
     # Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
     # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values

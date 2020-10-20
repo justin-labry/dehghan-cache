@@ -7,8 +7,6 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-
-import dehghan_cache.utility_functions
 import gym
 import h5py
 import json
@@ -54,6 +52,8 @@ class DehghanCachePolicy(Policy):
         self._beta = config['utility_config']['beta']
 
         self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
+
+        import dehghan_cache.utility_functions
 
         if self._utility_type == 'fifo':
             self._u = dehghan_cache.utility_functions.FifoUtilityFunction(self, self._epsilon)
