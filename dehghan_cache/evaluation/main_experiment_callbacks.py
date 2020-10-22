@@ -42,6 +42,8 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         self._influxdb_collector = None
         self._influxdb_collect_cnt = 0
         self._prev_env_time = None
+        self._popularities = None
+        self._hits = None
 
     def __del__(self):
         """Destructor of MainExperimentCallbacks object
@@ -66,16 +68,24 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                 self._influxdb_collector.connect(influxdb_log_config)
             self._influxdb_collect_cnt = 0
         self._prev_env_time = 0.
+        self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
+        self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
         episode.user_data['obj_value'] = []
         episode.user_data['util_value'] = []
         episode.user_data['cache_cost_value'] = []
         episode.user_data['cache_size'] = []
+        episode.user_data['cache_used'] = []
+        episode.user_data['avg_hit_prob'] = []
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
         last_obs = episode.last_observation_for()
         last_info = episode.last_info_for()
         env_time = last_obs[0]
+        i = int(last_obs[1])
+        hit = True if last_obs[2] == 1. else False
+        self._popularities[i] += 1
+        self._hits[i] += 1 if hit else 0
 
         # 'last_info == None' means that a step is the first one of episode as a result of gym.reset() of OpenAI Gym
         if last_info is None:
@@ -89,10 +99,13 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
                 obj_value, util_value, cache_cost_value = self._compute_obj(hs, b)
+                avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
                 episode.user_data['cache_cost_value'].append(cache_cost_value)
                 episode.user_data['cache_size'].append(b)
+                episode.user_data['cache_used'].append(cache_used)
+                episode.user_data['avg_hit_prob'].append(avg_hit_prob)
                 if self._use_influxdb_log:
                     info = {'episode_id': self._episode_id,
                             'episode_step_cnt': self._episode_step_cnt,
@@ -100,7 +113,8 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                             'util_value': util_value,
                             'cache_cost_value': cache_cost_value,
                             'cache_size': b,
-                            'cache_used': cache_used}
+                            'cache_used': cache_used,
+                            'avg_hit_prob': avg_hit_prob}
                     additional_info = {'hit_prob_estimation': hs}
                     self._influxdb_collector.add_step_point(info, additional_info)
                     if self._episode_step_cnt % 10 == 0:
@@ -108,6 +122,8 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                         logger.info('episode={}, episode_step_cnt={} is passed.'
                                     .format(self._episode_id, self._episode_step_cnt))
                     self._influxdb_collect_cnt += 1
+                self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
+                self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
             self._prev_env_time = env_time
 
     @inheritdoc(DehghanCacheCallbacks)
@@ -118,6 +134,8 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         util_value_mean = np.mean(episode.user_data['util_value'])
         cache_cost_value_mean = np.mean(episode.user_data['cache_cost_value'])
         cache_size_mean = np.mean(episode.user_data['cache_size'])
+        cache_used_mean = np.mean(episode.user_data['cache_used'])
+        avg_hit_prob_mean = np.mean(episode.user_data['avg_hit_prob'])
         logger.info('episode {} ended with length {}, obj_value_mean {}, util_value_mean {}, cache_cost_value_mean {},'
                     'cache_size_mean {}'
                     .format(episode.episode_id, episode.length, obj_value_mean, util_value_mean, cache_cost_value_mean,
@@ -126,5 +144,13 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         episode.custom_metrics['episode_util_value'] = util_value_mean
         episode.custom_metrics['episode_cache_cost_value'] = cache_cost_value_mean
         episode.custom_metrics['episode_cache_size'] = cache_size_mean
+        episode.custom_metrics['episode_cache_used'] = cache_used_mean
+        episode.custom_metrics['episode_avg_hit_prob'] = avg_hit_prob_mean
         if self._use_influxdb_log:
             self._influxdb_collector.write_points()
+
+    def _compute_avg_hit_prob(self):
+        popularity_sum = np.sum(self._popularities)
+        weights = [float(p) / float(popularity_sum) for p in self._popularities]
+        return np.sum([weights[i] * float(self._hits[i]) / float(self._popularities[i])
+                       if self._popularities[i] > 0 else 0. for i in range(0, self._policy.n)])
