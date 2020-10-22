@@ -34,7 +34,7 @@ class FifoUtilityFunction(BaseUtilityFunction):
     def compute_u(self, i: int, h: float) -> float:
         w = self._policy.w(i)
         s = self._policy.s(i)
-        return w * s * (math.log(max(h, self._epsilon)) - h)
+        return w * s * (math.log(h + self._epsilon) - h)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime(self, i: int, h: float) -> float:

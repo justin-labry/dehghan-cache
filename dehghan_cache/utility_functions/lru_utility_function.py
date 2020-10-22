@@ -41,7 +41,7 @@ class LruUtilityFunction(BaseUtilityFunction):
     def compute_u_prime(self, i: int, h: float) -> float:
         w = self._policy.w(i)
         s = self._policy.s(i)
-        return (-1.) * w * s / math.log(max(1. - h, self._epsilon))
+        return (-1.) * w * s / math.log(1. - h + self._epsilon)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, alpha: float) -> float:

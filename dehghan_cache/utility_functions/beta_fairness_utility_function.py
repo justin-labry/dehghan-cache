@@ -38,7 +38,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         beta = self._beta
 
         if beta == 1.:
-            return w * math.log(max(h, self._epsilon))
+            return w * math.log(h + self._epsilon)
         else:
             return w * max(h, self._epsilon) ** (1. - beta) / (1. - beta)
 
