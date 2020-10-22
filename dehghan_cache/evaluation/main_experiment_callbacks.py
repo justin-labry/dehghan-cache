@@ -28,8 +28,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
             'username': 'default_user',
             'password': 'default_password',
             'database': 'dehghan_simu_result',
-            'agent_decision_interval': '2019/10/09-01:00:00',
-            'virtual_simu_start_time': 1.
+            'virtual_simu_start_time': '2019/10/09-01:00:00'
         }
     }
 
@@ -65,6 +64,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                 self._influxdb_collector = InfluxDBCollector()
             if self._influxdb_collector and not self._influxdb_collector.is_open():
                 influxdb_log_config = self._policy['influxdb_log_config']
+                influxdb_log_config['perf_measure_interval'] = self._perf_measure_interval
                 self._influxdb_collector.connect(influxdb_log_config)
             self._influxdb_collect_cnt = 0
         self._prev_env_time = 0.

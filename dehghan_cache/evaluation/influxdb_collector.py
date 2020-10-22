@@ -23,7 +23,7 @@ class InfluxDBCollector:
         username = config['username']
         password = config['password']
         database = config['database']
-        self._interval = config['agent_decision_interval']
+        self._interval = config['perf_measure_interval']
         self._virtual_simu_start_time = datetime.datetime.strptime(config['virtual_simu_start_time'],
                                                                    '%Y/%m/%d-%H:%M:%S')
         self._client = InfluxDBClient(host=host, port=port, username=username, password=password)
