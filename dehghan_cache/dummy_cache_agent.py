@@ -47,7 +47,7 @@ DEFAULT_CONFIG = with_common_config({
 
     'c_coeff': 0.01,            # Coefficient of cost function for extra storage
     'is_lambda_as_w': True,     # Whether lambda as w
-    'epsilon': 1e-9,            # Small instead-of-zero value used for avoiding divide-by-zero error
+    'epsilon': 1e-5,            # Small instead-of-zero value used for avoiding divide-by-zero error
 
     # Update rate of lambda (content request rate). This is used only when config['is_lambda_as_w'] == True
     'lambda_update_rate': 0.1

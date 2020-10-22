@@ -59,7 +59,7 @@ DEFAULT_CONFIG = with_common_config({
     'lr_k': 0.001,                      # TTL update rate for each content
     'lr_gamma': 0.001,                  # Update rate for Lagrange multiplier (See Section VII in the ref.)
     'is_lambda_as_w': True,             # Whether lambda as w
-    'epsilon': 1e-9,                    # Small instead-of-zero value used for avoiding divide-by-zero error
+    'epsilon': 1e-5,                    # Small instead-of-zero value used for avoiding divide-by-zero error
 
     # Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
     # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
