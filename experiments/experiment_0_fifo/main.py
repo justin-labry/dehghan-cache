@@ -1,4 +1,4 @@
-import experiments.experiment_0_lfu.config as conf
+import experiments.experiment_0_fifo.config as conf
 import ray
 
 from dehghan_cache.dummy_cache_agent import DummyCacheAgent
@@ -11,11 +11,11 @@ def env_creator(env_config):
 
 
 def main():
-    n_train = 1
+    n_train = 100
     env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
                   'output': conf.ICARUS_OUTPUT,
                   'content_max': conf.CONTENT_MAX}
-    config = {'timesteps_per_iteration': conf.EPISODES_PER_ITER * conf.WORKLOAD_N_MEASURED,
+    config = {'timesteps_per_iteration': conf.WORKLOAD_N_MEASURED,
               'callbacks': conf.CALLBACKS,
               'main_experiment_callbacks_config': {'xi': conf.XI,
                                                    'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
@@ -31,7 +31,7 @@ def main():
     ray.init()
     register_env("CachingSelf-v0", env_creator)
     agent = DummyCacheAgent(config=config, env='CachingSelf-v0')
-    for i in range(n_train):
+    for i in range(conf.NUM_EPISODES):
         results = agent.train()
         print(results)
     agent.stop()

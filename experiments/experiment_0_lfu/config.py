@@ -4,7 +4,7 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR AGENT AND ICARUS-SIM SETTINGS ==============================
-EPISODES_PER_ITER = 1                   # Number of episodes for each training iteration
+NUM_EPISODES = 10                       # Number of episodes to evaluate
 CALLBACKS = MainExperimentCallbacks     # Callbacks class for logging custom performance metrics
 XI = 0.                                 # Importance weight for cache cost in performance objective compared to utility
 PERF_MEASURE_INTERVAL = 100.            # Interval of performance measurements (seconds). Recommended >= 100
@@ -27,7 +27,7 @@ ICARUS_OUTPUT = 'result.pickle'         # Icarus simulation output
 # NUM_PERF_MEASURE has two different meanings as:
 # (1) Stationary case: the number of performance measurements in an episode
 # (2) Non-stationary case: the number of repeats of a set of patterns in an episode
-NUM_PERF_MEASURE = 50
+NUM_PERF_MEASURE = 10
 
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 
@@ -36,7 +36,7 @@ WORKLOAD_NAME = 'STATIONARY'            # For stationary workload
 # WORKLOAD_NAME = 'NON-STATIONARY'        # For non-stationary workload
 
 # ===== Effective for only stationary workload =====
-WORKLOAD_RATE = 100.                    # Workload generation rate
+WORKLOAD_RATE = 10.                     # Workload generation rate
 WORKLOAD_ALPHA = 1.0                    # Alpha parameter of workload generator
 # ==================================================
 
@@ -126,7 +126,7 @@ experiment['content_placement']['name'] = 'UNIFORM'     # Specifies content sour
 experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placement
 experiment['strategy']['name'] = 'SELF_ACT_LCE'         # Specifies cache strategy
 experiment['strategy']['tau'] = PERF_MEASURE_INTERVAL   # Tau parameter of self-act LCE strategy
-experiment['cache_policy']['name'] = 'LFU'              # Specifies cache policy
+experiment['cache_policy']['name'] = 'PERFECT_LFU'      # Specifies cache policy
 
 # Size of cache in each node. If experiment['workload']['n_contents'] == 100 and
 # experiment['cache_placement']['network_cache'] == 0.05, the cache size of each node becomes 5
