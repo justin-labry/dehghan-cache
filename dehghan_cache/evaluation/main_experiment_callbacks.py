@@ -63,7 +63,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
             if not self._influxdb_collector:
                 self._influxdb_collector = InfluxDBCollector()
             if self._influxdb_collector and not self._influxdb_collector.is_open():
-                influxdb_log_config = self._policy['influxdb_log_config']
+                influxdb_log_config = self._policy['main_experiment_callbacks_config']['influxdb_log_config']
                 influxdb_log_config['perf_measure_interval'] = self._perf_measure_interval
                 self._influxdb_collector.connect(influxdb_log_config)
             self._influxdb_collect_cnt = 0
@@ -98,7 +98,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                 hs = last_info['hit_prob_estimation']
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
-                obj_value, util_value, cache_cost_value = self._compute_obj(hs, b)
+                obj_value, util_value, cache_cost_value = self._compute_obj(hs, self._policy.n, b)
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
@@ -137,9 +137,9 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         cache_used_mean = np.mean(episode.user_data['cache_used'])
         avg_hit_prob_mean = np.mean(episode.user_data['avg_hit_prob'])
         logger.info('episode {} ended with length {}, obj_value_mean {}, util_value_mean {}, cache_cost_value_mean {},'
-                    'cache_size_mean {}'
+                    'cache_size_mean {}, avg_hit_prob_mean {}'
                     .format(episode.episode_id, episode.length, obj_value_mean, util_value_mean, cache_cost_value_mean,
-                            cache_size_mean))
+                            cache_size_mean, avg_hit_prob_mean))
         episode.custom_metrics['episode_obj_value'] = obj_value_mean
         episode.custom_metrics['episode_util_value'] = util_value_mean
         episode.custom_metrics['episode_cache_cost_value'] = cache_cost_value_mean
