@@ -63,7 +63,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
             if not self._influxdb_collector:
                 self._influxdb_collector = InfluxDBCollector()
             if self._influxdb_collector and not self._influxdb_collector.is_open():
-                influxdb_log_config = self._policy['main_experiment_callbacks_config']['influxdb_log_config']
+                influxdb_log_config = self._policy.config['main_experiment_callbacks_config']['influxdb_log_config']
                 influxdb_log_config['perf_measure_interval'] = self._perf_measure_interval
                 self._influxdb_collector.connect(influxdb_log_config)
             self._influxdb_collect_cnt = 0
