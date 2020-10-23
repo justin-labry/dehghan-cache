@@ -65,6 +65,7 @@ class InfluxDBCollector:
                     },
                     'time': virtual_time.strftime('%Y-%m-%d %H:%M:%S'),
                     'fields': {
+                        'cid': i + 1,
                         'episode_id': info['episode_id'],
                         'hit_prob': additional_info['hit_prob_estimation'][i]
                     }
