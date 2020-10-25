@@ -127,10 +127,10 @@ def compute_alpha(ws: np.ndarray, ss: np.ndarray, b: int, alpha_0: float = 1., u
 
     if utility_type == 'lru':
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.LruUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], i, alpha) for i in range(0, n)]))
+                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]))
     elif utility_type == 'fifo':
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.FifoUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], i, alpha) for i in range(0, n)]))
+                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]))
     else:
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.BetaFairnessUtilityFunction.
                                                      compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon)
