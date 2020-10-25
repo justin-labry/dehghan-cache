@@ -31,7 +31,7 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
     'min-potential-delay', 'max-min-fair', and 'utility-driven'. Default is 'utility-driven'
     :param utility_type: Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
-    :param t_c: Characteristic time of cache (See Section ...)
+    :param t_c: Characteristic time of cache (See Section I and VI in the ref.)
     :param alpha: Lagrange multiplier (See Section IV in the ref.)
     :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
     :return: np.ndarray object that has the hit probabilities for given contents specified by ws and ss
