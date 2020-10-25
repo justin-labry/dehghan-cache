@@ -450,6 +450,14 @@ class DehghanCachePolicy(Policy):
         return 1. / max(self._ts[i] - r, self._epsilon)
 
     @property
+    def ws(self):
+        return self._ws
+
+    @property
+    def ss(self):
+        return self._ss
+
+    @property
     def n(self):
         return self._n
 

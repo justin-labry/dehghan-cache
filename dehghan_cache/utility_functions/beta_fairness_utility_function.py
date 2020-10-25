@@ -54,16 +54,29 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        n = self._policy.n
-        w = self._policy.w(i)
-        s = self._policy.s(i)
-        b = self._policy.b      # Cache size
-        beta = self._beta       # Fairness parameter of utility function (See the beginning of Section V in the ref.)
+        return self.compute_u_prime_inverse_(self._policy.ws, self._policy.ss, self._policy.n, self._policy.b, i, alpha,
+                                             self._beta, self._epsilon)
+
+    @staticmethod
+    def compute_u_prime_inverse_(ws, ss, n, b, i: int, alpha: float, beta, epsilon) -> float:
+        """Computes inverse of derivative of utility function for given content i and other parameters. The utility
+        function is defined at the beginning of Section V in the ref.
+
+        :param ws: Weights of contents
+        :param ss: Sizes of contents
+        :param n: Number of contents
+        :param b: Cache size
+        :param i: Content ID
+        :param alpha: Lagrange multiplier (See Section IV in the ref.)
+        :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
+        :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
+        :return: Inverse of derivative of utility function for content i
+        """
+
         if beta == 0:   # See Section V-A in the ref.
             us_prime_inverse = np.zeros(n)
-            is_ordered = sorted(range(1, n), key=lambda i_: self._policy.w(i_) / self._policy.s(i_),
-                                reverse=True)
-            ss_ordered = list(map(lambda i_: self._policy.s(i_), is_ordered))
+            is_ordered = sorted(range(1, n), key=lambda i_: ws[i_] / ss[i_], reverse=True)
+            ss_ordered = list(map(lambda i_: s[i_], is_ordered))
             sum_s = 0.
             for i__, s in zip(is_ordered, ss_ordered):
                 if sum_s + s <= b:
@@ -75,10 +88,10 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
                     break
             u_prime_inverse = us_prime_inverse[i]
         elif beta == 1.:    # See Section V-B in the ref.
-            u_prime_inverse = w / max(alpha * s, self._epsilon)
+            u_prime_inverse = ws[i] / max(alpha * ss[i], epsilon)
         elif beta == np.inf:    # See Section V-D in the ref.
-            u_prime_inverse = b / (s * (n - 1))
+            u_prime_inverse = b / (ss[i] * (n - 1))
         else:
-            u_prime_inverse = w ** (1. / beta) / max((alpha * s) ** (1. / beta), self._epsilon)
+            u_prime_inverse = ws[i] ** (1. / beta) / max((alpha * ss[i]) ** (1. / beta), epsilon)
         u_prime_inverse = min(1, u_prime_inverse)
         return u_prime_inverse

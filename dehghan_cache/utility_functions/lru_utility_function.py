@@ -45,9 +45,26 @@ class LruUtilityFunction(BaseUtilityFunction):
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        w = self._policy.w(i)
-        return 1. - math.exp((-1.) * w / alpha)
+        return self.compute_u_prime_inverse_(self._policy.w(i), alpha)
 
     @staticmethod
     def li(x):
+        """Compute logarithmic integral function in Section VI-B in the ref.
+
+        :param x: Input parameter
+        :return: Logarithmic integral function of x
+        """
+
         return integrate.quad(lambda t: 1. / math.log(t), 0, x)
+
+    @staticmethod
+    def compute_u_prime_inverse_(w: float, alpha: float) -> float:
+        """Computes inverse of derivative of utility function for given weight of content i and Lagrange multiplier.
+        The utility function is defined at Section VI-B in the ref.
+
+        :param w: Weight of content
+        :param alpha: Lagrange multiplier (See Section IV in the ref.)
+        :return: Inverse of derivative of utility function for content i
+        """
+
+        return 1. - math.exp((-1.) * w / alpha)
