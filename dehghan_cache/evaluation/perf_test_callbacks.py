@@ -57,3 +57,4 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
             ys = np.array([float(self._hit_nums[i]) / float(self._request_nums[i]) if self._request_nums[i] > 0 else 0.
                            for i in range(1, self._policy.n)])
             np.savez(self._result_output_file_name, x=xs, y=ys)
+        self._episode_seq_num += 1
