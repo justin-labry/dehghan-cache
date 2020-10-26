@@ -6,13 +6,16 @@ from matplotlib import pyplot
 
 def main():
     output_file_name = 'results_lru.png'
-    is_log_scale = True
+    # is_log_scale = True
+    is_log_scale = False
     z = 0.8
-    n = 10000
+    # n = 10000
+    n = 1000
     ws = np.array([1. / (float(i) ** z) for i in range(1, n + 1)])
     ws = ws / np.sum(ws)
     ss = np.ones(shape=(n, ), dtype=np.int)
-    b = 1000
+    # b = 1000
+    b = 100
     alpha = 0.0006791265875868896
     t_c = 10000. / 6.8
     hit_probs = compute_hit_probs(ws, ss, b, alg_type='LRU', t_c=t_c)
