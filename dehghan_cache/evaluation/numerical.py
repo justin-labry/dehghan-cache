@@ -61,13 +61,13 @@ def compute_alpha(ws: np.ndarray, ss: np.ndarray, b: int, alpha_0: float = 1., a
                                                      compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon)
                                                       for i in range(0, n)]) - b)
     if beta == np.inf:
-        alpha = None
+        alpha_ = None
     else:
         # Solves f(alpha) = 0 through a root finding method
         result = optimize.root_scalar(compute_u_prime_inverse, bracket=[alpha_min, alpha_max], x0=alpha_0)
-        alpha = result.root
+        alpha_ = result.root
 
-    return alpha
+    return alpha_
 
 
 def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'utility-driven',
