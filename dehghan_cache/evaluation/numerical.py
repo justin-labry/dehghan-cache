@@ -19,8 +19,59 @@ from scipy import optimize
 logger = logging.getLogger(__name__)
 
 
+def compute_alpha(ws: np.ndarray, ss: np.ndarray, b: int, alpha_0: float = 1., alpha_min: float = 0,
+                  alpha_max: float = 1e9, utility_type: str = 'beta-fairness', epsilon: float = 1e-9,
+                  beta: float = 0.) -> float:
+    """Computes Lagrange multiplier alpha for given utility function type, weights and sizes of contents
+
+    :param ws: Weights of contents
+    :param ss: Sizes of contents
+    :param b: Cache size
+    :param alpha_0: Initial alpha for root finding method
+    :param alpha_min: Min alpha for root finding method
+    :param alpha_max: Max alpha for root finding method
+    :param utility_type: Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
+    :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
+    :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
+    :return: Lagrange multiplier alpha for given input parameters
+    """
+
+    if not isinstance(ws, np.ndarray):
+        raise TypeError('Parameter ws should be a numpy array of float numbers.')
+
+    if not isinstance(ss, np.ndarray):
+        raise TypeError('Parameter ss should be a numpy array of float numbers.')
+
+    utility_type = utility_type.lower()
+
+    if utility_type not in ['fifo', 'lru', 'beta-fairness']:
+        logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
+        utility_type = 'beta-fairness'
+
+    n = len(ws)
+
+    if utility_type == 'lru':
+        compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.LruUtilityFunction.
+                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]) - b)
+    elif utility_type == 'fifo':
+        compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.FifoUtilityFunction.
+                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]) - b)
+    else:
+        compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.BetaFairnessUtilityFunction.
+                                                     compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon)
+                                                      for i in range(0, n)]) - b)
+    if beta == np.inf:
+        alpha = None
+    else:
+        # Solves f(alpha) = 0 through a root finding method
+        result = optimize.root_scalar(compute_u_prime_inverse, bracket=[alpha_min, alpha_max], x0=alpha_0)
+        alpha = result.root
+
+    return alpha
+
+
 def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'utility-driven',
-                      utility_type: str = 'beta-fairness', epsilon: float = 10e-9, t_c: float = 1., alpha: float = 1.,
+                      utility_type: str = 'beta-fairness', epsilon: float = 1e-9, t_c: float = 1., alpha: float = 1.,
                       beta: float = 0.) -> np.ndarray:
     """Computes hit probabilities for given caching algorithm type, weights and sizes of contents
 
@@ -75,7 +126,7 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
         hit_probs = list(map(lambda i: 1. - 1. / (1. + ws[i] * t_c), range(0, n)))
     elif alg_type == 'proportionally-fair':
         ws_sum = np.sum(ws)
-        hit_probs = list(map(lambda i: min(1, ws[i] * float(b)) / (ss[i] * ws_sum), range(0, n)))
+        hit_probs = list(map(lambda i: min(1, ws[i] * float(b) / (ss[i] * ws_sum)), range(0, n)))
     elif alg_type == 'min-potential-delay':
         sqrt_ws = np.sqrt(ws)
         sqrt_ws_sum = np.sum(sqrt_ws)
@@ -95,48 +146,3 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
                                  compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon), range(0, n)))
     hit_probs = np.array(hit_probs)
     return hit_probs
-
-
-def compute_alpha(ws: np.ndarray, ss: np.ndarray, b: int, alpha_0: float = 1., utility_type: str = 'beta-fairness',
-                  epsilon: float = 10e-9, beta: float = 0., ) -> float:
-    """Computes Lagrange multiplier alpha for given utility function type, weights and sizes of contents
-
-    :param ws: Weights of contents
-    :param ss: Sizes of contents
-    :param b: Cache size
-    :param alpha_0: Initial value for fixed point iteration method
-    :param utility_type: Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
-    :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
-    :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
-    :return: Lagrange multiplier alpha for given input parameters
-    """
-
-    if not isinstance(ws, np.ndarray):
-        raise TypeError('Parameter ws should be a numpy array of float numbers.')
-
-    if not isinstance(ss, np.ndarray):
-        raise TypeError('Parameter ss should be a numpy array of float numbers.')
-
-    utility_type = utility_type.lower()
-
-    if utility_type not in ['fifo', 'lru', 'beta-fairness']:
-        logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
-        utility_type = 'beta-fairness'
-
-    n = len(ws)
-
-    if utility_type == 'lru':
-        compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.LruUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]))
-    elif utility_type == 'fifo':
-        compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.FifoUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]))
-    else:
-        compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.BetaFairnessUtilityFunction.
-                                                     compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon)
-                                                      for i in range(0, n)]))
-
-    # Solves alpha = f(alpha) through a fixed point iteration method
-    alpha_ = optimize.fixed_point(compute_u_prime_inverse, alpha_0)
-
-    return alpha_.item()
