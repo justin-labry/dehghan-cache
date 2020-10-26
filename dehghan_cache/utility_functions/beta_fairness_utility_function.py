@@ -89,6 +89,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
             u_prime_inverse = us_prime_inverse[i]
         elif beta == np.inf:    # See Section V-D in the ref.
             u_prime_inverse = b / (ss[i] * (n - 1))
-        else:                   # See Section V-B in the ref.
+        else:                   # Case of Section V-B and V-C in the ref.
             u_prime_inverse = ws[i] ** (1. / beta) / max((alpha * ss[i]) ** (1. / beta), epsilon)
+            # u_prime_inverse = ws[i] ** (1. / beta) / (alpha * ss[i]) ** (1. / beta)
         return np.clip(np.array(u_prime_inverse), 0., 1.).item()
