@@ -24,8 +24,8 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
     def __init__(self, legacy_callbacks_dict: Dict[str, callable] = None):
         super().__init__(legacy_callbacks_dict)
         self._episode_seq_num = 0
-        self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int)
-        self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int)
+        self._request_nums = None
+        self._hit_nums = None
         self._episode_measurement_begin = None
         self._result_output_file_name = None
 
@@ -33,6 +33,9 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
+        if self._episode_seq_num == 0:
+            self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int)
+            self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int)
         self._episode_measurement_begin = self._policy.config['perf_test_callbacks_config']['episode_measurement_begin']
         self._result_output_file_name = self._policy.config['perf_test_callbacks_config']['result_output_file_name']
 
