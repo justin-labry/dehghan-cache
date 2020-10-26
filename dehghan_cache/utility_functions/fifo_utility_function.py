@@ -7,6 +7,7 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
 import math
+import numpy as np
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
 from dehghan_cache.dummy_cache_policy import DummyCachePolicy
@@ -56,4 +57,6 @@ class FifoUtilityFunction(BaseUtilityFunction):
         :return: Inverse of derivative of utility function for content i
         """
 
-        return 1. - 1. / (1. + w / alpha)
+        u_prime_inverse = 1. - 1. / (1. + w / alpha)
+        return np.clip(np.array(u_prime_inverse), 0., 1.).item()
+
