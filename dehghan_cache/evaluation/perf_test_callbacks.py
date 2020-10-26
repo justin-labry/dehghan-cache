@@ -16,38 +16,40 @@ logger = logging.getLogger(__name__)
 
 class PerfTestCallbacks(DehghanCacheCallbacks):
     DEFAULT_CONFIG = {
-        'hit_prob_update_rate': 0.01,                   # Hit probability update rate of callbacks
+        'episode_measurement_begin': 1,                 # Episode number to begin performance measurement
         'result_output_file_name': 'perf_test_results'  # Result output file name of callbacks
     }
 
     @inheritdoc(DehghanCacheCallbacks)
     def __init__(self, legacy_callbacks_dict: Dict[str, callable] = None):
         super().__init__(legacy_callbacks_dict)
-        self._hit_probabilities = None
+        self._episode_seq_num = 0
+        self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int)
+        self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int)
+        self._episode_measurement_begin = None
         self._result_output_file_name = None
-        self._hit_prob_update_rate = None
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
-        self._hit_prob_update_rate = self._policy.config['perf_test_callbacks_config']['hit_prob_update_rate']
+        self._episode_measurement_begin = self._policy.config['perf_test_callbacks_config']['episode_measurement_begin']
         self._result_output_file_name = self._policy.config['perf_test_callbacks_config']['result_output_file_name']
-        self._hit_probabilities = np.zeros(self._policy.n, dtype=np.float)
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
-        last_obs = episode.last_observation_for()
-        i = int(last_obs[1])
-        hit = last_obs[2]
-        h = self._hit_probabilities[i]
-        h_ = 1. if hit else 0.
-        r = self._hit_prob_update_rate
-        h = (1. - r) * h + r * h_
-        self._hit_probabilities[i] = h
+        if self._episode_seq_num >= self._episode_measurement_begin:
+            last_obs = episode.last_observation_for()
+            i = int(last_obs[1])
+            hit = last_obs[2]
+            self._request_nums[i] += 1
+            if hit:
+                self._hit_nums[i] += 1
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                        episode: MultiAgentEpisode, **kwargs):
-        xs = np.array(range(0, self._policy.n), dtype=np.int)
-        np.savez(self._result_output_file_name, x=xs, y=self._hit_probabilities)
+        xs = np.array(range(1, self._policy.n), dtype=np.int)
+        ys = np.array([float(self._hit_nums[i]) / float(self._request_nums[i]) if self._request_nums[i] > 0 else 0.
+                       for i in range(1, self._policy.n)])
+        np.savez(self._result_output_file_name, x=xs, y=ys)
