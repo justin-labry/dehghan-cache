@@ -43,6 +43,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         self._prev_env_time = None
         self._popularities = None
         self._hits = None
+        self._episode_step_cnt = None
 
     def __del__(self):
         """Destructor of MainExperimentCallbacks object
@@ -70,6 +71,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         self._prev_env_time = 0.
         self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
         self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
+        self._episode_step_cnt = 0
         episode.user_data['obj_value'] = []
         episode.user_data['util_value'] = []
         episode.user_data['cache_cost_value'] = []
@@ -107,7 +109,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                 episode.user_data['cache_used'].append(cache_used)
                 episode.user_data['avg_hit_prob'].append(avg_hit_prob)
                 if self._use_influxdb_log:
-                    info = {'episode_id': self._episode_id,
+                    info = {'episode_id': episode.episode_id,
                             'episode_step_cnt': self._episode_step_cnt,
                             'obj_value': obj_value,
                             'util_value': util_value,
@@ -125,6 +127,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                 self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
             self._prev_env_time = env_time
+            self._episode_step_cnt += 1
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
