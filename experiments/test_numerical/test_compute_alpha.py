@@ -5,11 +5,11 @@ from dehghan_cache.evaluation.numerical import *
 
 def main():
     z = 0.8
-    n = 10000
+    n = 1000
     ws = np.array([1. / (float(i) ** z) for i in range(1, n + 1)])
     ws = ws / np.sum(ws)
     ss = np.ones(shape=(n, ), dtype=np.int)
-    b = 1000
+    b = 100
     alpha_0 = 1.
     alpha_min = 0.
     alpha_max = 1e3
