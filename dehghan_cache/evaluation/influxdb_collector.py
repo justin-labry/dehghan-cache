@@ -30,6 +30,7 @@ class InfluxDBCollector:
         self._client.switch_database(database)
 
     def close(self):
+        pass
         self._client.close()
         self._client = None
 
@@ -70,9 +71,6 @@ class InfluxDBCollector:
                         'hit_prob': additional_info['hit_prob_estimation'][i]
                     }
                 })
-
-        logger.debug("info['popularity_degree_dist']={}".format(additional_info['popularity_degree_dist']))
-        logger.debug("info['popularity_dist']={}".format(additional_info['popularity_dist']))
 
     def write_points(self):
         if len(self._data) > 0:

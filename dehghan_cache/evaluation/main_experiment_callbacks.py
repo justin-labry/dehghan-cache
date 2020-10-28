@@ -26,9 +26,9 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
             'host': 'localhost',
             'port': '8086',
             'username': 'default_user',
-            'password': 'default_password',
-            'database': 'dehghan_simu_result',
-            'virtual_simu_start_time': '2019/10/09-01:00:00'
+            'password': 'default_pwd',
+            'database': 'default_simu_result',
+            'virtual_simu_start_time': '2020/01/01-00:00:00'
         }
     }
 
@@ -44,6 +44,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         self._popularities = None
         self._hits = None
         self._episode_step_cnt = None
+        self._hit_prob = None
 
     def __del__(self):
         """Destructor of MainExperimentCallbacks object
@@ -72,6 +73,7 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
         self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
         self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
         self._episode_step_cnt = 0
+        self._hit_prob = [0.] * self._policy.n
         episode.user_data['obj_value'] = []
         episode.user_data['util_value'] = []
         episode.user_data['cache_cost_value'] = []
@@ -117,12 +119,15 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
                             'cache_size': b,
                             'cache_used': cache_used,
                             'avg_hit_prob': avg_hit_prob}
-                    additional_info = {'hit_prob_estimation': hs}
+                    self._hit_prob = [0] * self._policy.n
+                    for i, h in hs.items():
+                        self._hit_prob[i] = h
+                    additional_info = {'hit_prob_estimation': self._hit_prob}
                     self._influxdb_collector.add_step_point(info, additional_info)
                     if self._episode_step_cnt % 10 == 0:
                         self._influxdb_collector.write_points()
                         logger.info('episode={}, episode_step_cnt={} is passed.'
-                                    .format(self._episode_id, self._episode_step_cnt))
+                                    .format(episode.episode_id, self._episode_step_cnt))
                     self._influxdb_collect_cnt += 1
                 self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
