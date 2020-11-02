@@ -4,7 +4,7 @@ from dehghan_cache.evaluation.numerical import *
 
 
 def main():
-    output_file_names = ['results_max_min_fair_n1e4']
+    output_file_names = ['results_max_min_fair_fig_5']
     z = 0.8
     ns = [10000]
     bs = [1000]

@@ -4,7 +4,7 @@ from dehghan_cache.evaluation.numerical import *
 
 
 def main():
-    output_file_names = ['results_fifo_n1e4']
+    output_file_names = ['results_fifo_fig_5']
     z = 0.8
     ns = [10000]
     bs = [1000]
@@ -18,7 +18,7 @@ def main():
         hit_probs = compute_hit_probs(ws, ss, b, alg_type='fifo', t_c=t_c)
         hit_probs_ = compute_hit_probs(ws, ss, b, alg_type='utility-driven', utility_type='fifo', alpha=alpha)
         is_ = range(1, n + 1)
-        np.savez(output_file_name, is_=is_, hit_probs=hit_probs, hit_probs_utility=hit_probs_)
+        np.savez(output_fil_name, is_=is_, hit_probs=hit_probs, hit_probs_utility=hit_probs_)
 
 
 if __name__ == "__main__":
