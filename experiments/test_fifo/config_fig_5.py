@@ -8,11 +8,10 @@ NUM_EPISODES = 2                                # Number of episodes to evaluate
 TAU = 1.                                        # Tau parameter of self-act LCE strategy (second)
 CALLBACKS = PerfTestCallbacks                   # Callbacks class for logging custom performance metrics
 EPISODE_MEASUREMENT_BEGIN = 1                   # Episode number to begin performance measurement
-RESULT_OUTPUT_FILE_NAME = 'results_fifo_n1e4'   # Result output file name of callbacks
+RESULT_OUTPUT_FILE_NAME = 'results_fifo_fig_5'  # Result output file name of callbacks
 UTILITY_TYPE = 'fifo'                           # Type of utility function
 UTILITY_BETA = 0.                               # Beta parameter for beta-fairness utility function
 N = 10000                                       # Total number of contents
-# N = 1000                                        # Total number of contents
 
 # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
 C_TYPE = 'linear'
@@ -23,7 +22,7 @@ IS_LABMDA_AS_W = True                           # Whether lambda as w
 # Update rate of lambda (content request rate). This is used only when config['is_lambda_as_w'] == True
 LAMBDA_UPDATE_RATE = 0.01
 
-TTLSIM_CONFIG_PATH = 'config.py'                # Config file name for icarus-sim
+TTLSIM_CONFIG_PATH = 'config_fig_5.py'  # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
 WORKLOAD_N_WARM_UP = 0                          # Number of sessions during warm-up period of simulation
 WORKLOAD_N_MEASURED = N * 10                    # Number of sessions after warm-up period of simulation
