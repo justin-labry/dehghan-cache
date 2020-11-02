@@ -44,7 +44,7 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
         if self._episode_seq_num >= self._episode_measurement_begin:
             last_obs = episode.last_observation_for()
             i = int(last_obs[1])
-            hit = last_obs[2]
+            hit = last_obs[3]
             self._request_nums[i] += 1
             if hit:
                 self._hit_nums[i] += 1
