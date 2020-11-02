@@ -1,4 +1,4 @@
-import experiments.test_lru.config as conf
+import experiments.test_lru.config_fig_5 as conf
 import ray
 
 from dehghan_cache.dummy_cache_agent import DummyCacheAgent
