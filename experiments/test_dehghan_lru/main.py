@@ -1,4 +1,4 @@
-import experiments.test_dehghan_lru.config as conf
+import experiments.test_dehghan_lru.config_fig_5 as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
