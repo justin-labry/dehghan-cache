@@ -135,7 +135,7 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
         hit_probs = list(map(lambda i: min(1., float(b) / (ss[i] * n)), range(0, n)))
     else:
         if utility_type == 'lru':
-            hit_probs = list(map(lambda i: uf.LruUtilityFunction.compute_u_prime_inverse_(ws[i], alpha),
+            hit_probs = list(map(lambda i: uf.LruUtilityFunction.compute_u_prime_inverse_(ws[i], alpha, epsilon),
                                  range(0, n)))
         elif utility_type == 'fifo':
             hit_probs = list(map(lambda i: uf.FifoUtilityFunction.compute_u_prime_inverse_(ws[i], alpha),
