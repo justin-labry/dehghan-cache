@@ -4,59 +4,71 @@ from dehghan_cache.evaluation.numerical import *
 from matplotlib import pyplot
 
 
-def plot_results(input_file_numerical, input_file_simulation, output_file, legends, is_log_scale=True):
+def plot_results(input_file_numerical, input_files_simulation, output_file, labels, is_log_scale=True):
     file_numerical = np.load(input_file_numerical)
-    file_simulation = np.load(input_file_simulation)
+    file_simulation_0 = np.load(input_files_simulation[0])
+    file_simulation_1 = np.load(input_files_simulation[1])
     hit_probs = file_numerical['hit_probs']
     hit_probs_utility = file_numerical['hit_probs_utility']
-    hit_probs_simulation = file_simulation['hit_probs']
+    hit_probs_simulation_0 = file_simulation_0['hit_probs']
+    hit_probs_simulation_1 = file_simulation_1['hit_probs']
     xs = range(1, len(hit_probs) + 1)
-    pyplot.plot(xs, hit_probs_simulation)
-    pyplot.plot(xs, hit_probs)
-    pyplot.plot(xs, hit_probs_utility)
+    pyplot.plot(xs, hit_probs, label=labels[0])
+    pyplot.plot(xs, hit_probs_simulation_0, label=labels[1])
+    pyplot.plot(xs, hit_probs_utility, label=labels[2])
+    pyplot.plot(xs, hit_probs_simulation_1, label=labels[3])
 
     if is_log_scale:
         pyplot.xscale('log')
         pyplot.yscale('log')
 
-    pyplot.legend(legends)
+    pyplot.legend()
     pyplot.savefig(output_file)
 
 
-def plot_results_lru_n1e3():
+def plot_results_lru_simple():
     input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_numerical/' +
-                            'results_lru_n1e3.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_lru/' +
-                             'results_lru_n1e3.npz')
-    output_file = 'results_lru_n1e3.png'
-    legends = ['LRU', 'LRU (Utility-driven)']
-    # legends = ['LRU (Simulation)', 'LRU', 'LRU (Utility-driven)']
+                            'results_lru_simple.npz')
+    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_lru/' +
+                               'results_lru_simple.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_dehghan_lru/' +
+                               'results_dehghan_lru_simple.npz')
+    output_file = 'results_lru_simple.png'
+    labels = ['LRU (Numerical)', 'LRU (Simulation)', 'Utility-driven LRU (Numerical)',
+              'Utility-driven LRU (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, input_file_simulation, output_file, legends, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation_0, input_file_simulation_1], output_file, labels,
+                 is_log_scale)
 
 
-def plot_results_lru_n1e4():
+def plot_results_lru_fig_5():
     input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_numerical/' +
-                            'results_lru_n1e4.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_lru/' +
-                             'results_lru_n1e4.npz')
-    output_file = 'results_lru_n1e4.png'
-    # legends = ['LRU', 'LRU (Utility-driven)']
-    legends = ['LRU (Simulation)', 'LRU', 'LRU (Utility-driven)']
+                            'results_lru_fig_5.npz')
+    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_lru/' +
+                               'results_lru_fig_5.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_dehghan_lru/' +
+                               'results_dehghan_lru_fig_5.npz')
+    output_file = 'results_lru_fig_5.png'
+    labels = ['LRU (Numerical)', 'LRU (Simulation)', 'Utility-driven LRU (Numerical)',
+              'Utility-driven LRU (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, input_file_simulation, output_file, legends, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation_0, input_file_simulation_1], output_file, labels,
+                 is_log_scale)
 
 
-def plot_results_fifo_n1e4():
+def plot_results_fifo_fig_5():
     input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_numerical/' +
-                            'results_fifo_n1e4.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_fifo/' +
-                             'results_fifo_n1e4.npz')
-    output_file = 'results_fifo_n1e4.png'
-    legends = ['FIFO', 'FIFO (Utility-driven)']
-    # legends = ['FIFO (Simulation)', 'FIFO', 'FIFO (Utility-driven)']
+                            'results_fifo_fig_5.npz')
+    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_fifo/' +
+                               'results_lru_fig_5.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_dehghan_fifo/' +
+                               'results_dehghan_fifo_fig_5.npz')
+    output_file = 'results_fifo_fig_5.png'
+    labels = ['FIFO (Numerical)', 'FIFO (Simulation)', 'Utility-driven FIFO (Numerical)',
+              'Utility-driven FIFO (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, input_file_simulation, output_file, legends, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation_0, input_file_simulation_1], output_file, labels,
+                 is_log_scale)
 
 
 def plot_results_prop_fair_n1e4():
@@ -65,10 +77,10 @@ def plot_results_prop_fair_n1e4():
     input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_fifo/' +
                              'results_prop_fair_n1e4.npz')
     output_file = 'results_prop_fair_n1e4.png'
-    legends = ['Proportionally fair', 'Proportionally fair (Utility-driven)']
-    # legends = ['Proportionally fair (Simulation)', 'Proportionally fair', 'Proportionally fair (Utility-driven)']
+    labels = ['Proportionally fair', 'Proportionally fair (Utility-driven)']
+    # labels = ['Proportionally fair (Simulation)', 'Proportionally fair', 'Proportionally fair (Utility-driven)']
     is_log_scale = True
-    plot_results(input_file_numerical, input_file_simulation, output_file, legends, is_log_scale)
+    plot_results(input_file_numerical, input_file_simulation, output_file, labels, is_log_scale)
 
 
 def plot_results_max_min_fair_n1e4():
@@ -77,15 +89,15 @@ def plot_results_max_min_fair_n1e4():
     input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/test_fifo/' +
                              'results_max_min_fair_n1e4.npz')
     output_file = 'results_max_min_fair_n1e4.png'
-    legends = ['Max-min fair', 'Max-min fair (Utility-driven)']
-    # legends = ['Max-min fair (Simulation)', 'Max-min fair', 'Max-min fair (Utility-driven)']
+    labels = ['Max-min fair', 'Max-min fair (Utility-driven)']
+    # labels = ['Max-min fair (Simulation)', 'Max-min fair', 'Max-min fair (Utility-driven)']
     is_log_scale = True
-    plot_results(input_file_numerical, input_file_simulation, output_file, legends, is_log_scale)
+    plot_results(input_file_numerical, input_file_simulation, output_file, labels, is_log_scale)
 
 
 if __name__ == "__main__":
-    # plot_results_lru_n1e3()
-    plot_results_lru_n1e4()
-    # plot_results_fifo_n1e4()
+    # plot_results_lru_simple()
+    # plot_results_lru_fig_5()
+    plot_results_fifo_fig_5()
     # plot_results_prop_fair_n1e4()
     # plot_results_max_min_fair_n1e4()
