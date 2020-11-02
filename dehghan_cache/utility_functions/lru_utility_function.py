@@ -46,7 +46,7 @@ class LruUtilityFunction(BaseUtilityFunction):
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        return self.compute_u_prime_inverse_(self._policy.w(i), alpha)
+        return self.compute_u_prime_inverse_(self._policy.w(i), alpha, self._epsilon)
 
     @staticmethod
     def li(x):
@@ -59,14 +59,15 @@ class LruUtilityFunction(BaseUtilityFunction):
         return integrate.quad(lambda t: 1. / math.log(t), 0, x)
 
     @staticmethod
-    def compute_u_prime_inverse_(w: float, alpha: float) -> float:
+    def compute_u_prime_inverse_(w: float, alpha: float, epsilon: float) -> float:
         """Computes inverse of derivative of utility function for given weight of content i and Lagrange multiplier.
         The utility function is defined at Section VI-B in the ref.
 
         :param w: Weight of content
         :param alpha: Lagrange multiplier (See Section IV in the ref.)
+        :param epsilon: Small instead-of-zero value used for avoiding divide-by-zero error
         :return: Inverse of derivative of utility function for content i
         """
 
-        u_prime_inverse = 1. - math.exp((-1.) * w / alpha)
-        return np.clip(np.array(u_prime_inverse), 0., 1.).item()
+        u_prime_inverse = 1. - math.exp((-1.) * w / max(alpha, epsilon))
+        return np.clip(np.array([u_prime_inverse]), [0.], [1.]).item()

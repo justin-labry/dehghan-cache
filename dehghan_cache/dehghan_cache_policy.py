@@ -87,17 +87,30 @@ class DehghanCachePolicy(Policy):
         # Cache size update interval. 0 means that cache size is updated for each action
         self._b_update_interval = config['b_update_interval']
 
-        self._alpha = 0.                    # Lagrange multiplier (See Section IV in the ref.)
-        self._prev_env_time = 0.            # Previous decision making time in environment
+        self._alpha = 0.            # Lagrange multiplier (See Section IV in the ref.)
+        self._prev_env_time = 0.    # Previous decision making time in environment
+        self._taus = np.zeros(shape=(self._n,), dtype=np.float)             # Mean inter-arrival time vector
+        self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)         # Inter-arrival time sum vector
+        self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)       # Arrival number vector
+
+        self._lambdas = np.array([0.] + [1. / (float(i) ** 0.8) for i in range(1, self._n)])
+        self._lambdas = self._lambdas / np.sum(self._lambdas)
+        # self._taus[1:] = 1. / self._lambdas[1:]
 
         if self._is_lambda_as_w:
             self._ws = self._ws * 0.        # Set _ws[i] as zero if we use arrival rate as weight
 
-        self._learn_one_step = {
-            'primal': lambda env_time, i, r, hit: self._learn_one_step_primal(env_time, i, r, hit=hit),
-            'dual': lambda env_time, i, r, hit: self._learn_one_step_dual(env_time, i, r, hit=hit),
-            'primal-dual': lambda env_time, i, r, hit: self._learn_one_step_primal_dual(env_time, i, r, hit=hit)
+        self._compute_action = {
+            'primal': lambda env_time, i, hit: self._compute_action_primal(env_time, i),
+            'dual': lambda env_time, i, hit: self._compute_action_dual(env_time, i),
+            'primal-dual': lambda env_time, i, hit: self._compute_action_primal_dual(env_time, i, hit)
         }
+        self._learn_one_step = {
+            'primal': lambda: None,
+            'dual': lambda: self._learn_alpha(),
+            'primal-dual': lambda: self._learn_alpha(),
+        }
+
         self._ws[0] = self._ss[0] = self._hs[0] = self._ts[0] = self._ks[0] = 0.
         super().__init__(observation_space, action_space, config)
 
@@ -131,9 +144,20 @@ class DehghanCachePolicy(Policy):
         "f2": [BATCH_SIZE, ...]}
         """
 
-        is_ = list(map(lambda obs: int(obs[1]), obs_batch))
-        ts = list(map(lambda i: self._ts[i], is_))
-        actions = list(map(lambda t: (np.array(t, dtype=np.uint32), np.array(self._b, dtype=np.uint32)), ts))
+        actions = []
+        for obs, info in zip(obs_batch, info_batch):
+            env_time = obs[0]
+            i = int(obs[1])
+            r = obs[2]
+            hit = obs[3] == 1.
+            self._arrival_nums[i] += 1
+            self._tau_sums[i] += (self._ts[i] - r)
+            self._taus[i] = self._tau_sums[i] / int(self._arrival_nums[i])
+            if self._is_lambda_as_w:
+                self._ws[i] = self._estimate_lambda(i)
+            t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
+            self._prev_env_time = env_time
+            actions.append((np.array(t, dtype=np.float), np.array(self._b, dtype=np.uint32)))
         return actions, [], {}
 
     @override(Policy)
@@ -145,15 +169,8 @@ class DehghanCachePolicy(Policy):
         """
 
         observations = sample_batch[SampleBatch.CUR_OBS]
-        for obs in observations:
-            env_time = obs[0]
-            i = int(obs[1])
-            r = obs[2]
-            hit = obs[3] == 1.
-            if self._is_lambda_as_w:
-                self._ws[i] = self._estimate_lambda(i, r)
-            self._learn_one_step[self._alg_type](env_time, i, r, hit)
-            self._prev_env_time = env_time
+        for _ in observations:
+            self._learn_one_step[self._alg_type]()
         return {}
 
     @override(Policy)
@@ -311,12 +328,12 @@ class DehghanCachePolicy(Policy):
 
         return self._ks[i]
 
-    def _learn_one_step_primal(self, env_time: float, i: int, r: float, **kwargs):
+    def _compute_action_primal(self, env_time, i) -> tuple:
         """Controls TTL value of content i and cache size by obtaining the primal solution of Eq. (9) in the ref.
 
         :param env_time: Current time in environment
         :param i: Content ID
-        :param r: Remaining TTL of content i in the cache when it is requested
+        :return: Tuple of TTL for content i and cache size
         """
 
         s = self._ss[i]
@@ -335,79 +352,85 @@ class DehghanCachePolicy(Policy):
         # Gradient ascent control (See Section VII-B of the ref.)
         self._ts[i] = max(0., t + k * (u_prime - s * c_prime))
 
-        self._hs[i] = self._compute_h(i, r)     # Hit probability of content i
+        self._hs[i] = self._compute_h(i)  # Hit probability of content i
 
         if self._is_elastic_b:
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
-                self._b = self._compute_b()     # Updates cache size by solving Eq. (10) in the ref.
+                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref.
 
-    def _learn_one_step_dual(self, env_time: float, i: int, r: float, **kwargs):
-        """Controls TTL value of content i by obtaining the dual solution of Eq. (3) in the ref.
+        return self._ts[i], self._b
+
+    def _compute_action_dual(self, env_time, i):
+        """Controls TTL value of content i and cache size by obtaining the dual solution of Eq. (3) in the ref.
 
         :param env_time: Current time in environment
         :param i: Content ID
-        :param r: Remaining TTL of content i in the cache when it is requested
+        :return: Tuple of TTL for content i and cache size
         """
 
-        t = self._ts[i]
-        b = self._b
-        alpha = self._alpha     # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
-        gamma = self._gamma     # Update rate for Lagrange multiplier
+        lambda_ = self._estimate_lambda(i)
+        alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
 
         # Inverse of derivative of utility function (See Eq. (5) and Section V of the ref.)
         self._hs[i] = h = self._u.compute_u_prime_inverse(i, alpha)
 
         if self._is_reset:  # Update of t_{i} (See Eq. (15) in Section VII-A of the ref.)
-            self._ts[i] = -(t - r) * math.log(1. - h)
+            self._ts[i] = -1. / lambda_ * math.log(max(1. - h, self._epsilon))
+            # self._ts[i] = -1. * self._taus[i] * math.log(max(1. - h, self._epsilon))
         else:
-            self._ts[i] = -(t - r) * (1. - 1. / max(1. - h, self._epsilon))
-        b_c = np.sum(self._ss * self._hs)                   # B_{c} in Section VII-A of the ref.
+            self._ts[i] = -1. / lambda_ * (1. - 1. / max(1. - h, self._epsilon))
 
-        # Gradient ascent control of alpha (See Section VII-A of the ref.)
-        self._alpha = max(0., alpha + gamma * (b_c - b))
+        return self._ts[i], self._b
 
-    def _learn_one_step_primal_dual(self, env_time: float, i: int, r: float, hit: bool, **kwargs):
+    def _compute_action_primal_dual(self, env_time, i, hit) -> tuple:
         """Controls TTL value of content i and cache size by obtaining the primal-dual solution of Eq. (3) or Eq. (9)
         in the ref.
 
         :param env_time: Current time in environment
         :param i: Content ID
-        :param r: Remaining TTL of content i in the cache when it is requested
         :param hit: Whether the requested content i is hit or missed in cache
+        :return: Tuple of TTL for content i and cache size
         """
 
         h = self._hs[i]
         t = self._ts[i]
-        b = self._b             # Cache size
-        alpha = self._alpha     # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
-        gamma = self._gamma     # Update rate for Lagrange multiplier
-        lambda_ = self._estimate_lambda(i, r)
-        if hit:     # Gradient ascent control for t_{i} (See Eq. (16) in the ref.)
-            self._ts[i] = t = t - (1. - self._u.compute_u_prime_inverse(i, alpha)) * h * lambda_
+        alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
+        lambda_ = self._estimate_lambda(i)
+        if hit:  # Gradient ascent control for t_{i} (See Eq. (16) in the ref.)
+            self._ts[i] = t - (1. - self._u.compute_u_prime_inverse(i, alpha)) * h * lambda_
         else:
-            self._ts[i] = t = t + self._u.compute_u_prime_inverse(i, alpha) * (1. - h) * lambda_
-        self._hs[i] = self._compute_h(i, r)         # Hit probability of content i
-        b_c = np.sum(self._ss * self._hs)  # B_{c} in Section VII-A of the ref.
-
-        # Gradient ascent control for alpha (See the beginning of Section VII-C in the ref.)
-        self._alpha = alpha + gamma * (b_c - b)
+            self._ts[i] = t + self._u.compute_u_prime_inverse(i, alpha) * (1. - h) * lambda_
+        self._hs[i] = self._compute_h(i)    # Hit probability of content i
 
         if self._is_elastic_b:
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
-                self._b = self._compute_b()     # Updates cache size by solving Eq. (10) in the ref.
+                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref.
 
-    def _compute_h(self, i: int, r: float) -> float:
+        return self._ts[i], self._b
+
+    def _learn_alpha(self):
+        """Learns Lagrange multiplier alpha through the gradient ascent algorithm in Section VII-A and VII-C of the ref.
+        """
+
+        b = self._b                         # Cache size
+        alpha = self._alpha                 # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
+        gamma = self._gamma                 # Update rate for Lagrange multiplier
+        b_c = np.sum(self._ss * self._hs)   # B_{c} in Section VII-A and VII-C of the ref.
+
+        # Gradient ascent control for alpha (See Section VII-A and VII-C in the ref.)
+        self._alpha = max(0., alpha + gamma * (b_c - b))
+
+    def _compute_h(self, i: int) -> float:
         """Computes hit probability of content i
 
         :param i: Content ID
-        :param r: Remaining TTL of content i in the cache when it is requested
         :return: Hit probability
         """
 
         t = self._ts[i]
-        lambda_ = self._estimate_lambda(i, r)  # Estimation of lambda_{i} (See Section VII-D in the ref.)
+        lambda_ = self._estimate_lambda(i)      # Estimation of lambda_{i} (See Section VII-D in the ref.)
         if self._is_reset:
             h = 1. - math.exp(-lambda_ * t)     # Eq. (2) in the ref.
         else:
@@ -438,16 +461,15 @@ class DehghanCachePolicy(Policy):
         b_star_ = optimize.fixed_point(f, self._b)  # Solves b_star = f(b_star) through a fixed point iteration method
         return b_star_.item()
 
-    def _estimate_lambda(self, i: int, r: float):
-        """Estimates arrival rate of content i based on _ts[i] and r
+    def _estimate_lambda(self, i: int) -> float:
+        """Estimates arrival rate of content i based on _ts[i], r and hit
 
         :param i: Content ID
-        :param r: Remaining TTL value of the content i in the cache
         :return: Arrival rate of content i
         """
 
         # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
-        return 1. / max(self._ts[i] - r, self._epsilon)
+        return 1. / max(self._taus[i], self._epsilon)
 
     @property
     def ws(self):
