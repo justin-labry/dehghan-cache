@@ -1,7 +1,8 @@
-import experiments.test_lfu_dehghan.config as conf
+import experiments.test_dehghan_fifo.config_fig_5 as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
+from dehghan_cache.evaluation import PerfTestCallbacks
 from icarusgym.envs import *
 from ray.tune.registry import register_env
 
@@ -11,22 +12,21 @@ def env_creator(env_config):
 
 
 def main():
-    n_train = 1
     env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
                   'output': conf.ICARUS_OUTPUT,
                   'ttl_max': conf.TTL_MAX,
                   'content_max': conf.N,
-                  'cache_size_max': conf.CACHE_SIZE_MAX}
-    config = {'timesteps_per_iteration': conf.EPISODES_PER_ITER * conf.WORKLOAD_N_MEASURED,
-              'callbacks': conf.CALLBACKS,
-              'perf_test_callbacks_config': {'hit_prob_update_rate': conf.HIT_PROB_UPDATE_RATE,
+                  'cache_size_max': conf.N * conf.CACHE_RATIO}
+    config = {'timesteps_per_iteration': conf.WORKLOAD_N_MEASURED,
+              # 'perf_test_callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,
+              'perf_test_callbacks_config': {'episode_measurement_begin': conf.EPISODE_MEASUREMENT_BEGIN,
                                              'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME},
               'is_reset': conf.IS_RESET,
               'alg_type': conf.ALG_TYPE,
               'utility_type': conf.UTILITY_TYPE,
               'utility_config': {'beta': conf.UTILITY_BETA},
               'n': conf.N,
-              'b_initial': conf.CACHE_SIZE_MIN,
+              'b_initial': conf.N * conf.CACHE_RATIO,
               't_default': conf.T_DEFAULT,
               'c_type': conf.C_TYPE,
               'c_coeff': conf.C_COEFF,
@@ -37,9 +37,9 @@ def main():
               'b_update_interval': conf.B_UPDATE_INTERVAL,
               'env_config': env_config}
     ray.init()
-    register_env('CachingDehghan-v0', env_creator)
+    register_env("CachingDehghan-v0", env_creator)
     agent = DehghanCacheAgent(config=config, env='CachingDehghan-v0')
-    for i in range(n_train):
+    for i in range(conf.NUM_EPISODES):
         results = agent.train()
         print(results)
     agent.stop()

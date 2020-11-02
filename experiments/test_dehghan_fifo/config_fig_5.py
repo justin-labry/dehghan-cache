@@ -10,26 +10,25 @@ NUM_EPISODES = 2                                        # Number of episodes to 
 TAU = 1.                                                # Tau parameter of self-act LCE strategy (second)
 CALLBACKS = PerfTestCallbacks                           # Callbacks class for logging custom performance metrics
 EPISODE_MEASUREMENT_BEGIN = 1                           # Episode number to begin performance measurement
-RESULT_OUTPUT_FILE_NAME = 'results_dehghan_lru_n1e4'    # Result output file name of callbacks
+RESULT_OUTPUT_FILE_NAME = 'results_dehghan_fifo_fig_5'  # Result output file name of callbacks
 IS_RESET = True                                         # Whether the cache policy is reset or non-reset
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
 ALG_TYPE = 'dual'
 
-UTILITY_TYPE = 'lru'                            # Type of utility function
-UTILITY_BETA = 0.                               # Beta parameter for beta-fairness utility function
-# N = 10000                                       # Total number of contents
-N = 1000                                        # Total number of contents
-T_DEFAULT = 1.0                                 # Default time-to-live (TTL) value for unseen content
-TTL_MAX = np.inf                                # Maximum TTL value
+UTILITY_TYPE = 'fifo'       # Type of utility function
+UTILITY_BETA = 0.           # Beta parameter for beta-fairness utility function
+N = 10000                   # Total number of contents
+T_DEFAULT = 1.0             # Default time-to-live (TTL) value for unseen content
+TTL_MAX = np.inf            # Maximum TTL value
 
 # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
 C_TYPE = 'linear'
 
-C_COEFF = 0.01                                  # Coefficient of cost function for extra storage
-LR_K = 0.001                                    # TTL update rate for each content
-LR_GAMMA = 0.001                                # Update rate for Lagrange multiplier (See Section VII in the ref.)
-IS_LABMDA_AS_W = True                           # Whether lambda as w
+C_COEFF = 0.01              # Coefficient of cost function for extra storage
+LR_K = 0.001                # TTL update rate for each content
+LR_GAMMA = 0.0001           # Update rate for Lagrange multiplier (See Section VII in the ref.)
+IS_LABMDA_AS_W = True       # Whether lambda as w
 
 # Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
 # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
@@ -39,7 +38,7 @@ IS_ELASTIC_B = False
 # is_elastic_b parameter is True
 B_UPDATE_INTERVAL = 0.
 
-TTLSIM_CONFIG_PATH = 'config.py'                # Config file name for icarus-sim
+TTLSIM_CONFIG_PATH = 'config_fig_5.py'  # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
 WORKLOAD_N_WARM_UP = 0                          # Number of sessions during warm-up period of simulation
 WORKLOAD_N_MEASURED = N * 10                    # Number of sessions after warm-up period of simulation
@@ -47,6 +46,7 @@ WORKLOAD_NAME = 'STATIONARY'                    # Workload name
 WORKLOAD_RATE = 1.                              # Workload generation rate
 WORKLOAD_ALPHA = 0.8                            # Alpha parameter of workload generator
 CACHE_RATIO = 0.1                               # Ratio of cache per number of contents
+# CACHE_RATIO = 0.5                               # Ratio of cache per number of contents
 # =========================================================================================================
 
 # ============================== GENERAL SETTINGS ==============================
@@ -92,6 +92,7 @@ experiment['cache_policy']['name'] = 'DEHGHAN_TTL'                  # Specifies 
 experiment['cache_policy']['is_reset'] = IS_RESET
 
 experiment['cache_policy']['epsilon_b'] = 1. / (N ** (1. / 5.))     # Specifies marginal cache size ratio
+# experiment['cache_policy']['epsilon_b'] = 0.                        # Specifies marginal cache size ratio
 
 # Size of cache in each node. If experiment['workload']['n_contents'] == 100 and
 # experiment['cache_placement']['network_cache'] == 0.05, the cache size of each node becomes 5
