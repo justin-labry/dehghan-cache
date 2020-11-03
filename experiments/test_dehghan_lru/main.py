@@ -1,4 +1,4 @@
-import experiments.test_dehghan_lru.config_fig_5 as conf
+import experiments.test_dehghan_lru.config_simple as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
@@ -35,6 +35,7 @@ def main():
               'is_lambda_as_w': conf.IS_LABMDA_AS_W,
               'is_elastic_b': conf.IS_ELASTIC_B,
               'b_update_interval': conf.B_UPDATE_INTERVAL,
+              'is_indirect_lambda_estimate': conf.IS_INDIRECT_LAMBDA_ESTIMATE,
               'env_config': env_config}
     ray.init()
     register_env("CachingDehghan-v0", env_creator)

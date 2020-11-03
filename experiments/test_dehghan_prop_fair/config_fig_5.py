@@ -34,6 +34,11 @@ IS_LABMDA_AS_W = True       # Whether lambda as w
 # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
 IS_ELASTIC_B = False
 
+# Whether the mean content arrival rate (lambda) for each content request is indirectly estimated or not. If it
+# is true, the agent estimates inter-arrival times of content requests, so that, its reciprocal is used as
+# lambda. If it is false, the agent directly estimates lambda
+IS_INDIRECT_LAMBDA_ESTIMATE = True
+
 # Cache size update interval. 0 means that cache size is updated for each action. This setting is effective when
 # is_elastic_b parameter is True
 B_UPDATE_INTERVAL = 0.

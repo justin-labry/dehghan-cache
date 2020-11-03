@@ -67,7 +67,12 @@ DEFAULT_CONFIG = with_common_config({
 
     # Cache size update interval. 0 means that cache size is updated for each action. This setting is effective when
     # is_elastic_b parameter is True
-    'b_update_interval': 0.
+    'b_update_interval': 0.,
+
+    # Whether the mean content arrival rate (lambda) for each content request is indirectly estimated or not. If it is
+    # true, the agent estimates inter-arrival times of content requests, so that, its reciprocal is used as lambda.
+    # If it is false, the agent directly estimates lambda
+    'is_indirect_lambda_estimate': True
 })
 
 

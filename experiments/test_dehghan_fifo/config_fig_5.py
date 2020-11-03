@@ -11,7 +11,7 @@ TAU = 1.                                                # Tau parameter of self-
 CALLBACKS = PerfTestCallbacks                           # Callbacks class for logging custom performance metrics
 EPISODE_MEASUREMENT_BEGIN = 1                           # Episode number to begin performance measurement
 RESULT_OUTPUT_FILE_NAME = 'results_dehghan_fifo_fig_5'  # Result output file name of callbacks
-IS_RESET = True                                         # Whether the cache policy is reset or non-reset
+IS_RESET = False                                        # Whether the cache policy is reset or non-reset
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
 ALG_TYPE = 'dual'
@@ -37,6 +37,11 @@ IS_ELASTIC_B = False
 # Cache size update interval. 0 means that cache size is updated for each action. This setting is effective when
 # is_elastic_b parameter is True
 B_UPDATE_INTERVAL = 0.
+
+# Whether the mean content arrival rate (lambda) for each content request is indirectly estimated or not. If it
+# is true, the agent estimates inter-arrival times of content requests, so that, its reciprocal is used as
+# lambda. If it is false, the agent directly estimates lambda
+IS_INDIRECT_LAMBDA_ESTIMATE = True
 
 TTLSIM_CONFIG_PATH = 'config_fig_5.py'  # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output

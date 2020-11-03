@@ -87,14 +87,24 @@ class DehghanCachePolicy(Policy):
         # Cache size update interval. 0 means that cache size is updated for each action
         self._b_update_interval = config['b_update_interval']
 
+        # Whether the mean content arrival rate (lambda) for each content request is indirectly estimated or not. If it
+        # is true, the agent estimates inter-arrival times of content requests, so that, its reciprocal is used as
+        # lambda. If it is false, the agent directly estimates lambda
+        self._is_indirect_lambda_estimate = config['is_indirect_lambda_estimate']
+
         self._alpha = 0.            # Lagrange multiplier (See Section IV in the ref.)
         self._prev_env_time = 0.    # Previous decision making time in environment
+
+        # Duration of experience the agent have after initialization. The term 'experience' includes multiple episodes
+        self._total_experience_duration = 0.
+
         self._taus = np.zeros(shape=(self._n,), dtype=np.float)             # Mean inter-arrival time vector
         self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)         # Inter-arrival time sum vector
         self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)       # Arrival number vector
+        self._lambdas = np.array([0.] * self._n)                            # Arrival rate vector
 
-        self._lambdas = np.array([0.] + [1. / (float(i) ** 0.8) for i in range(1, self._n)])
-        self._lambdas = self._lambdas / np.sum(self._lambdas)
+        # self._lambdas = np.array([0.] + [1. / (float(i) ** 0.8) for i in range(1, self._n)])
+        # self._lambdas = self._lambdas / np.sum(self._lambdas)
         # self._taus[1:] = 1. / self._lambdas[1:]
 
         if self._is_lambda_as_w:
@@ -150,9 +160,11 @@ class DehghanCachePolicy(Policy):
             i = int(obs[1])
             r = obs[2]
             hit = obs[3] == 1.
+            self._total_experience_duration += env_time - self._prev_env_time
             self._arrival_nums[i] += 1
             self._tau_sums[i] += (self._ts[i] - r)
             self._taus[i] = self._tau_sums[i] / int(self._arrival_nums[i])
+            self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
             if self._is_lambda_as_w:
                 self._ws[i] = self._estimate_lambda(i)
             t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
@@ -468,8 +480,11 @@ class DehghanCachePolicy(Policy):
         :return: Arrival rate of content i
         """
 
-        # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
-        return 1. / max(self._taus[i], self._epsilon)
+        if self._is_indirect_lambda_estimate:
+            # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
+            return 1. / max(self._taus[i], self._epsilon)
+        else:
+            return self._lambdas[i]
 
     @property
     def ws(self):

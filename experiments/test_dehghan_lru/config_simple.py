@@ -38,6 +38,11 @@ IS_ELASTIC_B = False
 # is_elastic_b parameter is True
 B_UPDATE_INTERVAL = 0.
 
+# Whether the mean content arrival rate (lambda) for each content request is indirectly estimated or not. If it
+# is true, the agent estimates inter-arrival times of content requests, so that, its reciprocal is used as
+# lambda. If it is false, the agent directly estimates lambda
+IS_INDIRECT_LAMBDA_ESTIMATE = True
+
 TTLSIM_CONFIG_PATH = 'config_simple.py'  # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
 WORKLOAD_N_WARM_UP = 0                          # Number of sessions during warm-up period of simulation
