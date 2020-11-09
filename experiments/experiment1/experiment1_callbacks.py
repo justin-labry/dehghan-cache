@@ -14,10 +14,10 @@ from typing import Dict
 logger = logging.getLogger(__name__)
 
 
-class PerfTestCallbacks(DehghanCacheCallbacks):
+class Experiment1Callbacks(DehghanCacheCallbacks):
     DEFAULT_CONFIG = {
-        'episode_measurement_begin': 1,                 # Episode number to begin performance measurement
-        'result_output_file_name': 'perf_test_results'  # Result output file name of callbacks
+        'episode_measurement_begin': 1,         # Episode number to begin performance measurement
+        'result_output_file_name': 'results'    # Result output file name of callbacks
     }
 
     @inheritdoc(DehghanCacheCallbacks)
@@ -36,8 +36,8 @@ class PerfTestCallbacks(DehghanCacheCallbacks):
         if self._episode_seq_num == 0:
             self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int)
             self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int)
-        self._episode_measurement_begin = self._policy.config['perf_test_callbacks_config']['episode_measurement_begin']
-        self._result_output_file_name = self._policy.config['perf_test_callbacks_config']['result_output_file_name']
+        self._episode_measurement_begin = self._policy.config['callbacks_config']['episode_measurement_begin']
+        self._result_output_file_name = self._policy.config['callbacks_config']['result_output_file_name']
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):

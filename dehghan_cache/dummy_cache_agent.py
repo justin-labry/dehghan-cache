@@ -7,7 +7,6 @@ algorithm case. Of course, the self-act environment will ignore the random actio
 
 import logging
 
-from dehghan_cache.evaluation import MainExperimentCallbacks, PerfTestCallbacks
 from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
@@ -24,11 +23,8 @@ DEFAULT_CONFIG = with_common_config({
     'num_workers': 0,
     "rollout_fragment_length": 1,
     "train_batch_size": 1,
-    'callbacks': PerfTestCallbacks,     # Callbacks class for logging custom performance metrics
-    'perf_test_callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,     # Configs for PerfTestCallbacks
-
-    # Configs for MainExperimentCallbacks
-    'main_experiment_callbacks_config': MainExperimentCallbacks.DEFAULT_CONFIG,
+    'callbacks': None,              # Callbacks class for logging custom performance metrics
+    'callbacks_config': None,       # Configs for callbacks
 
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     'utility_type': 'beta-fairness',
@@ -47,10 +43,7 @@ DEFAULT_CONFIG = with_common_config({
 
     'c_coeff': 0.01,            # Coefficient of cost function for extra storage
     'is_lambda_as_w': True,     # Whether lambda as w
-    'epsilon': 1e-5,            # Small instead-of-zero value used for avoiding divide-by-zero error
-
-    # Update rate of lambda (content request rate). This is used only when config['is_lambda_as_w'] == True
-    'lambda_update_rate': 0.1
+    'epsilon': 1e-6,            # Small instead-of-zero value used for avoiding divide-by-zero error
 })
 
 

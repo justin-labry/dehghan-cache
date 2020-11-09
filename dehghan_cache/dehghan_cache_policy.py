@@ -87,28 +87,34 @@ class DehghanCachePolicy(Policy):
         # Cache size update interval. 0 means that cache size is updated for each action
         self._b_update_interval = config['b_update_interval']
 
-        # Whether the mean content arrival rate (lambda) for each content request is indirectly estimated or not. If it
-        # is true, the agent estimates inter-arrival times of content requests, so that, its reciprocal is used as
-        # lambda. If it is false, the agent directly estimates lambda
-        self._is_indirect_lambda_estimate = config['is_indirect_lambda_estimate']
+        # Type of arrival rate (lambda) calculation: 'mu-estimate', 'lambda-estimate', and 'zipf'. 'mu-estimate' means
+        # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'lambda-estimate' means
+        # that lambda is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows
+        # Zipf distribution with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'mu-estimate'
+        self._lambda_calc_type = config['lambda_calc_type']
+
+        self._z = config['lambda_calc_config']['z']
 
         self._alpha = 0.            # Lagrange multiplier (See Section IV in the ref.)
         self._prev_env_time = 0.    # Previous decision making time in environment
 
-        # Duration of experience the agent have after initialization. The term 'experience' includes multiple episodes
-        self._total_experience_duration = 0.
+        if self._lambda_calc_type == 'lambda-estimate':
+            # Duration of experience the agent have after initialization. The term 'experience' includes multiple
+            # episodes
+            self._total_experience_duration = 0.
 
-        self._taus = np.zeros(shape=(self._n,), dtype=np.float)             # Mean inter-arrival time vector
-        self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)         # Inter-arrival time sum vector
-        self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)       # Arrival number vector
-        self._lambdas = np.array([0.] * self._n)                            # Arrival rate vector
-
-        # self._lambdas = np.array([0.] + [1. / (float(i) ** 0.8) for i in range(1, self._n)])
-        # self._lambdas = self._lambdas / np.sum(self._lambdas)
-        # self._taus[1:] = 1. / self._lambdas[1:]
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
+            self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
+        elif self._lambda_calc_type == 'zipf':
+            self._lambdas = np.array([0.] + [1. / (float(i) ** self._z) for i in range(1, self._n)])
+            self._lambdas = self._lambdas / np.sum(self._lambdas)
+        else:
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
+            self._taus = np.zeros(shape=(self._n,), dtype=np.float)         # Mean inter-arrival time vector
+            self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)     # Inter-arrival time sum vector
 
         if self._is_lambda_as_w:
-            self._ws = self._ws * 0.        # Set _ws[i] as zero if we use arrival rate as weight
+            self._ws = self._ws * 0.    # Set _ws[i] as zero if we use arrival rate as weight
 
         self._compute_action = {
             'primal': lambda env_time, i, hit: self._compute_action_primal(env_time, i),
@@ -120,7 +126,6 @@ class DehghanCachePolicy(Policy):
             'dual': lambda: self._learn_alpha(),
             'primal-dual': lambda: self._learn_alpha(),
         }
-
         self._ws[0] = self._ss[0] = self._hs[0] = self._ts[0] = self._ks[0] = 0.
         super().__init__(observation_space, action_space, config)
 
@@ -160,11 +165,14 @@ class DehghanCachePolicy(Policy):
             i = int(obs[1])
             r = obs[2]
             hit = obs[3] == 1.
-            self._total_experience_duration += env_time - self._prev_env_time
-            self._arrival_nums[i] += 1
-            self._tau_sums[i] += (self._ts[i] - r)
-            self._taus[i] = self._tau_sums[i] / int(self._arrival_nums[i])
-            self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
+            if self._lambda_calc_type == 'mu-estimate':
+                self._arrival_nums[i] += 1
+                self._tau_sums[i] += (self._ts[i] - r)
+                self._taus[i] = self._tau_sums[i] / int(self._arrival_nums[i])
+            elif self._lambda_calc_type == 'lambda-estimate':
+                self._arrival_nums[i] += 1
+                self._total_experience_duration += env_time - self._prev_env_time
+                self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
             if self._is_lambda_as_w:
                 self._ws[i] = self._estimate_lambda(i)
             t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
@@ -385,13 +393,15 @@ class DehghanCachePolicy(Policy):
         alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
 
         # Inverse of derivative of utility function (See Eq. (5) and Section V of the ref.)
-        self._hs[i] = h = self._u.compute_u_prime_inverse(i, alpha)
+        h = self._u.compute_u_prime_inverse(i, alpha)
+
+        # Defensive codes for avoiding the cases 1 - h == 0
+        self._hs[i] = h = np.clip(np.array(h), 0.,  1. - self._epsilon).item()
 
         if self._is_reset:  # Update of t_{i} (See Eq. (15) in Section VII-A of the ref.)
-            self._ts[i] = -1. / lambda_ * math.log(max(1. - h, self._epsilon))
-            # self._ts[i] = -1. * self._taus[i] * math.log(max(1. - h, self._epsilon))
+            self._ts[i] = -1. / lambda_ * math.log(1. - h)
         else:
-            self._ts[i] = -1. / lambda_ * (1. - 1. / max(1. - h, self._epsilon))
+            self._ts[i] = -1. / lambda_ * (1. - 1. / (1. - h))
 
         return self._ts[i], self._b
 
@@ -404,15 +414,19 @@ class DehghanCachePolicy(Policy):
         :param hit: Whether the requested content i is hit or missed in cache
         :return: Tuple of TTL for content i and cache size
         """
+        x = None
 
-        h = self._hs[i]
         t = self._ts[i]
         alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
         lambda_ = self._estimate_lambda(i)
+        u_prime_inverse = self._u.compute_u_prime_inverse(i, alpha)
+
         if hit:  # Gradient ascent control for t_{i} (See Eq. (16) in the ref.)
-            self._ts[i] = t - (1. - self._u.compute_u_prime_inverse(i, alpha)) * h * lambda_
+            self._ts[i] = t - (1. - u_prime_inverse)
+            # self._ts[i] = t - (alpha * self._ss[i] - lambda_) / max(alpha * self._ss[i], self._epsilon)
         else:
-            self._ts[i] = t + self._u.compute_u_prime_inverse(i, alpha) * (1. - h) * lambda_
+            self._ts[i] = t + u_prime_inverse
+            # self._ts[i] = t + lambda_ / max(alpha * self._ss[i], self._epsilon)
         self._hs[i] = self._compute_h(i)    # Hit probability of content i
 
         if self._is_elastic_b:
@@ -474,13 +488,13 @@ class DehghanCachePolicy(Policy):
         return b_star_.item()
 
     def _estimate_lambda(self, i: int) -> float:
-        """Estimates arrival rate of content i based on _ts[i], r and hit
+        """Estimates arrival rate of content i based on _taus[i] or _lambdas[i]
 
         :param i: Content ID
         :return: Arrival rate of content i
         """
 
-        if self._is_indirect_lambda_estimate:
+        if self._lambda_calc_type == 'mu-estimate':
             # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
             return 1. / max(self._taus[i], self._epsilon)
         else:

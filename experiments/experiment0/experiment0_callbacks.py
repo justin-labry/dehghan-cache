@@ -5,7 +5,7 @@ import numpy as np
 
 from dehghan_cache.from_contribs.util import inheritdoc
 from dehghan_cache.evaluation.dehghan_cache_callbacks import DehghanCacheCallbacks
-from dehghan_cache.evaluation.influxdb_collector import InfluxDBCollector
+from experiments.evaluation.influxdb_collector import InfluxDBCollector
 from ray.rllib.env import BaseEnv
 from ray.rllib.evaluation import MultiAgentEpisode, RolloutWorker
 from ray.rllib.policy import Policy
@@ -15,7 +15,7 @@ from typing import Dict
 logger = logging.getLogger(__name__)
 
 
-class MainExperimentCallbacks(DehghanCacheCallbacks):
+class Experiment0Callbacks(DehghanCacheCallbacks):
     DEFAULT_CONFIG = {
         # Importance weight for cache cost in performance objective compared to utility
         'xi': 5.,
@@ -58,14 +58,14 @@ class MainExperimentCallbacks(DehghanCacheCallbacks):
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
-        self._xi = self._policy.config['main_experiment_callbacks_config']['xi']
-        self._perf_measure_interval = self._policy.config['main_experiment_callbacks_config']['perf_measure_interval']
-        self._use_influxdb_log = self._policy.config['main_experiment_callbacks_config']['use_influxdb_log']
+        self._xi = self._policy.config['callbacks_config']['xi']
+        self._perf_measure_interval = self._policy.config['callbacks_config']['perf_measure_interval']
+        self._use_influxdb_log = self._policy.config['callbacks_config']['use_influxdb_log']
         if self._use_influxdb_log:
             if not self._influxdb_collector:
                 self._influxdb_collector = InfluxDBCollector()
             if self._influxdb_collector and not self._influxdb_collector.is_open():
-                influxdb_log_config = self._policy.config['main_experiment_callbacks_config']['influxdb_log_config']
+                influxdb_log_config = self._policy.config['callbacks_config']['influxdb_log_config']
                 influxdb_log_config['perf_measure_interval'] = self._perf_measure_interval
                 self._influxdb_collector.connect(influxdb_log_config)
             self._influxdb_collect_cnt = 0

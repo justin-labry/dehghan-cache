@@ -10,7 +10,6 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 import logging
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from dehghan_cache.evaluation import MainExperimentCallbacks, PerfTestCallbacks
 from ray.rllib.agents.trainer import with_common_config
 from ray.rllib.agents.trainer_template import build_trainer
 from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
@@ -26,14 +25,10 @@ DEFAULT_CONFIG = with_common_config({
     'num_workers': 0,
     "rollout_fragment_length": 1,
     "train_batch_size": 1,
-    'callbacks': PerfTestCallbacks,     # Callbacks class for logging custom performance metrics
-    'perf_test_callbacks_config': PerfTestCallbacks.DEFAULT_CONFIG,     # Configs for PerfTestCallbacks
-
-    # Configs for MainExperimentCallbacks
-    'main_experiment_callbacks_config': MainExperimentCallbacks.DEFAULT_CONFIG,
-
-    "checkpoint_json_indent": 4,        # Number of indentation of JSON document for checkpoint
-    'is_reset': False,                  # Whether the cache policy is reset or non-reset
+    'callbacks': None,              # Callbacks class for logging custom performance metrics
+    'callbacks_config': None,       # Configs for callbacks
+    "checkpoint_json_indent": 4,    # Number of indentation of JSON document for checkpoint
+    'is_reset': False,              # Whether the cache policy is reset or non-reset
 
     # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
     'alg_type': 'primal-dual',
@@ -42,7 +37,6 @@ DEFAULT_CONFIG = with_common_config({
     'utility_type': 'beta-fairness',
 
     'utility_config': {                 # Configs for utility function object
-
         # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref.)
         'beta': 1.
     },
@@ -59,7 +53,7 @@ DEFAULT_CONFIG = with_common_config({
     'lr_k': 0.001,                      # TTL update rate for each content
     'lr_gamma': 0.001,                  # Update rate for Lagrange multiplier (See Section VII in the ref.)
     'is_lambda_as_w': True,             # Whether lambda as w
-    'epsilon': 1e-5,                    # Small instead-of-zero value used for avoiding divide-by-zero error
+    'epsilon': 1e-6,                    # Small instead-of-zero value used for avoiding divide-by-zero error
 
     # Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
     # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
@@ -69,10 +63,14 @@ DEFAULT_CONFIG = with_common_config({
     # is_elastic_b parameter is True
     'b_update_interval': 0.,
 
-    # Whether the mean content arrival rate (lambda) for each content request is indirectly estimated or not. If it is
-    # true, the agent estimates inter-arrival times of content requests, so that, its reciprocal is used as lambda.
-    # If it is false, the agent directly estimates lambda
-    'is_indirect_lambda_estimate': True
+    # Type of arrival rate (lambda) calculation: 'mu-estimate', 'lambda-estimate', and 'zipf'. 'mu-estimate' means that
+    # lambda is indirectly estimated by estimating the average of inter-arrival time. 'lambda-estimate' means that
+    # lambda is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows Zipf
+    # distribution with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'mu-estimate'
+    'lambda_calc_type': 'mu-estimate',
+    'lambda_calc_config': {             # Configs for lambda calculation
+        'z': 0.8                        # Skewness parameter. Effective only for 'zipf' calculation type
+    },
 })
 
 

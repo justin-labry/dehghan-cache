@@ -57,12 +57,12 @@ class DummyCachePolicy(RandomPolicy):
         # Whether if we use arrival rate lambda as weight for each content
         self._is_lambda_as_w = config['is_lambda_as_w']
 
-        # Content last request time vector. This is used only when config['is_lambda_as_w'] == True
-        self._last_req_times = np.zeros(shape=(self._n,), dtype=np.float)
+        # Duration of experience the agent have after initialization. The term 'experience' includes multiple episodes
+        self._total_experience_duration = 0.
 
-        # Update rate of lambda (content request rate). This is used only when config['is_lambda_as_
-        # w'] == True
-        self._lambda_update_rate = config['lambda_update_rate']
+        self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
+        self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
+        self._prev_env_time = 0.                                        # Previous decision making time in environment
 
         if self._is_lambda_as_w:
             self._ws = self._ws * 0.    # Set _ws[i] as zero if we use arrival rate as weight
@@ -80,15 +80,13 @@ class DummyCachePolicy(RandomPolicy):
         if self._is_lambda_as_w:
             observations = sample_batch[SampleBatch.CUR_OBS]
             for obs in observations:
-                t = obs[0]
+                env_time = obs[0]
                 i = int(obs[1])
-                w = self._ws[i]
-                t0 = self._last_req_times[i]
-                mu = t - t0
-                w_ = 1. / max(mu, self._epsilon)
-                w = (1 - self._lambda_update_rate) * w + self._lambda_update_rate * w_
-                self._ws[i] = w
-                self._last_req_times[i] = t
+                self._arrival_nums[i] += 1
+                self._total_experience_duration += env_time - self._prev_env_time
+                self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
+                if self._is_lambda_as_w:
+                    self._ws[i] = self._lambdas[i]
         return {}
 
     def w(self, i):
