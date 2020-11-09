@@ -35,7 +35,7 @@ class FifoUtilityFunction(BaseUtilityFunction):
     def compute_u(self, i: int, h: float) -> float:
         w = self._policy.w(i)
         s = self._policy.s(i)
-        return w * s * (math.log(h + self._epsilon) - h)
+        return self.compute_u_(w, s, h, self._epsilon)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime(self, i: int, h: float) -> float:
@@ -45,18 +45,34 @@ class FifoUtilityFunction(BaseUtilityFunction):
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        return self.compute_u_prime_inverse_(self._policy.w(i), alpha)
+        return self.compute_u_prime_inverse_(self._policy.w(i), alpha, self._epsilon)
 
     @staticmethod
-    def compute_u_prime_inverse_(w: float, alpha: float) -> float:
+    def compute_u_(w: float, s: float, h: float, epsilon: float) -> float:
+        """Computes utility function for given content weight and hit probability and other parameters. The utility
+        function is defined at the beginning of Section V in the ref.
+
+        :param w: Weight of content
+        :param s: Size of content
+        :param h: Hit probability of content
+        :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
+        :return: Utility for given content weight and hit probability
+        """
+
+        return w * s * (math.log(h + epsilon) - h)
+
+    @staticmethod
+    def compute_u_prime_inverse_(w: float, alpha: float, epsilon: float) -> float:
         """Computes inverse of derivative of utility function for given weight of content i and Lagrange multiplier.
         The utility function is defined at Section VI-A in the ref.
 
         :param w: Weight of content
         :param alpha: Lagrange multiplier (See Section IV in the ref.)
+        :param epsilon: Small instead-of-zero value used for avoiding divide-by-zero error
         :return: Inverse of derivative of utility function for content i
         """
 
+        alpha = max(alpha, epsilon)
         u_prime_inverse = 1. - 1. / (1. + w / alpha)
-        return np.clip(np.array(u_prime_inverse), 0., 1.).item()
+        return u_prime_inverse
 

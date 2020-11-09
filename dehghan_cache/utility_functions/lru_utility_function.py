@@ -36,7 +36,7 @@ class LruUtilityFunction(BaseUtilityFunction):
     def compute_u(self, i: int, h: float) -> float:
         w = self._policy.w(i)
         s = self._policy.s(i)
-        return w * s * self.li(1. - h)
+        return self.compute_u_(w, s, h, self._epsilon)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime(self, i: int, h: float) -> float:
@@ -49,14 +49,30 @@ class LruUtilityFunction(BaseUtilityFunction):
         return self.compute_u_prime_inverse_(self._policy.w(i), alpha, self._epsilon)
 
     @staticmethod
-    def li(x):
+    def li(x) -> float:
         """Compute logarithmic integral function in Section VI-B in the ref.
 
         :param x: Input parameter
         :return: Logarithmic integral function of x
         """
 
-        return integrate.quad(lambda t: 1. / math.log(t), 0, x)
+        y, _, _, _, _ = integrate.quad(lambda t: 1. / math.log(t), 0, x)
+        return y
+
+    @staticmethod
+    def compute_u_(w: float, s: float, h: float, epsilon: float) -> float:
+        """Computes utility function for given content weight and hit probability and other parameters. The utility
+        function is defined at the beginning of Section V in the ref.
+
+        :param w: Weight of content
+        :param s: Size of content
+        :param h: Hit probability of content
+        :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
+        :return: Utility for given content weight and hit probability
+        """
+
+        h = min(h, epsilon)
+        return w * s * LruUtilityFunction.li(1. - h)
 
     @staticmethod
     def compute_u_prime_inverse_(w: float, alpha: float, epsilon: float) -> float:
@@ -69,5 +85,6 @@ class LruUtilityFunction(BaseUtilityFunction):
         :return: Inverse of derivative of utility function for content i
         """
 
-        u_prime_inverse = 1. - math.exp((-1.) * w / max(alpha, epsilon))
-        return np.clip(np.array([u_prime_inverse]), [0.], [1.]).item()
+        alpha = max(alpha, epsilon)
+        u_prime_inverse = 1. - math.exp((-1.) * w / alpha)
+        return u_prime_inverse

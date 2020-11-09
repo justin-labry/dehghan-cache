@@ -52,10 +52,12 @@ def compute_alpha(ws: np.ndarray, ss: np.ndarray, b: int, alpha_0: float = 1., a
 
     if utility_type == 'lru':
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.LruUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]) - b)
+                                                     compute_u_prime_inverse_(ws[i], alpha, epsilon)
+                                                      for i in range(0, n)]) - b)
     elif utility_type == 'fifo':
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.FifoUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], alpha) for i in range(0, n)]) - b)
+                                                     compute_u_prime_inverse_(ws[i], alpha, epsilon)
+                                                      for i in range(0, n)]) - b)
     else:
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.BetaFairnessUtilityFunction.
                                                      compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon)
@@ -138,11 +140,11 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
             hit_probs = list(map(lambda i: uf.LruUtilityFunction.compute_u_prime_inverse_(ws[i], alpha, epsilon),
                                  range(0, n)))
         elif utility_type == 'fifo':
-            hit_probs = list(map(lambda i: uf.FifoUtilityFunction.compute_u_prime_inverse_(ws[i], alpha),
+            hit_probs = list(map(lambda i: uf.FifoUtilityFunction.compute_u_prime_inverse_(ws[i], alpha, epsilon),
                                  range(0, n)))
         else:
             hit_probs = list(map(lambda i:
                                  uf.BetaFairnessUtilityFunction.
                                  compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon), range(0, n)))
-    hit_probs = np.array(hit_probs)
+    hit_probs = np.clip(np.array(hit_probs), 0., 1.)
     return hit_probs

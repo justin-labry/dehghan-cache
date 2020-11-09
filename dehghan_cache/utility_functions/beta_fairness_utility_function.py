@@ -45,12 +45,9 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime(self, i: int, h: float) -> float:
         w = self._policy.w(i)
-        beta = self._beta   # Fairness parameter of utility function (See the beginning of Section V in the ref.)
-        if self._beta >= 0 and beta != 1:
-            u_prime = w / max(h ** beta, self._epsilon)
-        else:
-            u_prime = w / max(h, self._epsilon)
-        return u_prime
+        beta = self._beta
+        epsilon = self._epsilon
+        return self.compute_u_(w, h, beta, epsilon)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
@@ -58,7 +55,25 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
                                              self._beta, self._epsilon)
 
     @staticmethod
-    def compute_u_prime_inverse_(ws, ss, n, b, i: int, alpha: float, beta, epsilon) -> float:
+    def compute_u_(w: float, h: float, beta: float, epsilon: float):
+        """Computes utility function for given content weight and hit probability and other parameters. The utility
+        function is defined at the beginning of Section V in the ref.
+
+        :param w: Weight of content
+        :param h: Hit probability of content
+        :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
+        :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
+        :return: Utility for given content weight and hit probability
+        """
+
+        if beta == 1.:
+            return w * math.log(h + epsilon)
+        else:
+            return w * h ** (1. - beta) / (1. - beta)
+
+    @staticmethod
+    def compute_u_prime_inverse_(ws: np.ndarray, ss: np.ndarray, n: int, b: int, i: int, alpha: float, beta: float,
+                                 epsilon: float) -> float:
         """Computes inverse of derivative of utility function for given content i and other parameters. The utility
         function is defined at the beginning of Section V in the ref.
 
@@ -72,6 +87,9 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
         :return: Inverse of derivative of utility function for content i
         """
+
+        alpha = max(alpha, epsilon)
+        b = float(b)
 
         if beta == 0:   # See Section V-A in the ref.
             us_prime_inverse = np.zeros(n)
@@ -90,6 +108,5 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         elif beta == np.inf:    # See Section V-D in the ref.
             u_prime_inverse = b / (ss[i] * (n - 1))
         else:                   # Case of Section V-B and V-C in the ref.
-            u_prime_inverse = ws[i] ** (1. / beta) / max((alpha * ss[i]) ** (1. / beta), epsilon)
-            # u_prime_inverse = ws[i] ** (1. / beta) / (alpha * ss[i]) ** (1. / beta)
-        return np.clip(np.array(u_prime_inverse), 0., 1.).item()
+            u_prime_inverse = ws[i] ** (1. / beta) / (ss[i] * (alpha ** (1. / beta)))
+        return u_prime_inverse
