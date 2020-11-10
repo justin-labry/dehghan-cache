@@ -94,7 +94,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         if beta == 0:   # See Section V-A in the ref.
             us_prime_inverse = np.zeros(n)
             is_ordered = sorted(range(1, n), key=lambda i_: ws[i_] / ss[i_], reverse=True)
-            ss_ordered = list(map(lambda i_: s[i_], is_ordered))
+            ss_ordered = list(map(lambda i_: ss[i_], is_ordered))
             sum_s = 0.
             for i__, s in zip(is_ordered, ss_ordered):
                 if sum_s + s <= b:
