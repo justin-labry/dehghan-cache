@@ -23,6 +23,17 @@ def main():
         'results_dehghan_prop_fair_alpha_1_0.npz',
         '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_prop_fair/' +
         'results_dehghan_prop_fair_alpha_1_2.npz']
+    results_files['Utility-driven LFU'] = [
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_lfu/' +
+        'results_dehghan_lfu_alpha_0_4.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_lfu/' +
+        'results_dehghan_lfu_alpha_0_6.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_lfu/' +
+        'results_dehghan_lfu_alpha_0_8.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_lfu/' +
+        'results_dehghan_lfu_alpha_1_0.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_lfu/' +
+        'results_dehghan_lfu_alpha_1_2.npz']
     results_files['LRU'] = [
         '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/lru/results_lru_alpha_0_4.npz',
         '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/lru/results_lru_alpha_0_6.npz',
