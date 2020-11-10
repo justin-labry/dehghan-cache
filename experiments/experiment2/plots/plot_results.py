@@ -12,6 +12,17 @@ logger = logging.getLogger('main')
 
 def main():
     results_files = dict()
+    results_files['Proportionally fair'] = [
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_prop_fair/' +
+        'results_dehghan_prop_fair_alpha_0_4.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_prop_fair/' +
+        'results_dehghan_prop_fair_alpha_0_6.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_prop_fair/' +
+        'results_dehghan_prop_fair_alpha_0_8.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_prop_fair/' +
+        'results_dehghan_prop_fair_alpha_1_0.npz',
+        '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/dehghan_prop_fair/' +
+        'results_dehghan_prop_fair_alpha_1_2.npz']
     results_files['LRU'] = [
         '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/lru/results_lru_alpha_0_4.npz',
         '/home/sjshin/programming/python/dehghan-cache/experiments/experiment2/lru/results_lru_alpha_0_6.npz',
@@ -38,8 +49,8 @@ def main():
     for k in results_files.keys():
         us_beta_0_results[k] = [np.load(f)['u_sum_beta_0'].item() for f in results_files[k]]
         us_beta_1_results[k] = [np.load(f)['u_sum_beta_1'].item() for f in results_files[k]]
-        logger.info('{} / u_sum_beta_0: {}'.format(k, us_beta_0_results[k]))
-        logger.info('{} / u_sum_beta_1: {}'.format(k, us_beta_1_results[k]))
+        logger.info('{} -> u_sum_beta_0: {}'.format(k, us_beta_0_results[k]))
+        logger.info('{} -> u_sum_beta_1: {}'.format(k, us_beta_1_results[k]))
         pyplot.figure(0)
         pyplot.plot(xs, us_beta_0_results[k], label=k)
         pyplot.figure(1)

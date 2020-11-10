@@ -1,4 +1,4 @@
-import experiments.experiment2.lfu.config_alpha_0_8 as conf
+import experiments.experiment2.lfu.config_alpha_1_2 as conf
 import ray
 
 from dehghan_cache.dummy_cache_agent import DummyCacheAgent
@@ -11,7 +11,6 @@ def env_creator(env_config):
 
 
 def main():
-    n_train = 1
     env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
                   'output': conf.ICARUS_OUTPUT,
                   'content_max': conf.N}

@@ -11,7 +11,6 @@ def env_creator(env_config):
 
 
 def main():
-    n_train = 1
     env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
                   'output': conf.ICARUS_OUTPUT,
                   'content_max': conf.N}
