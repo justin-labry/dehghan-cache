@@ -100,9 +100,10 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
             if ((int(env_time / self._perf_measure_interval) -
                  int(self._prev_env_time / self._perf_measure_interval)) >= 1.):
                 hs = last_info['hit_prob_estimation']
+                hs_ = np.array([hs[i] if hs.get(i, None) else 0. for i in range(0, self._policy.n)])
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
-                obj_value, util_value, cache_cost_value = self._compute_obj(hs, self._policy.n, b)
+                obj_value, util_value, cache_cost_value = self._compute_obj(hs_, self._policy.n, b)
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
