@@ -21,6 +21,7 @@ def main():
               # 'callbacks_config': Experiment3Callbacks.DEFAULT_CONFIG,
               'callbacks_config': {'xi': 0.,
                                    'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
+                                   'algorithm': conf.ALGO_NAME,
                                    'use_influxdb_log': False,
                                    'influxdb_log_config': {'host': conf.INFLUXDB_HOST,
                                                            'port': conf.INFLUXDB_PORT,

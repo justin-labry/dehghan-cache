@@ -7,6 +7,20 @@ logger = logging.getLogger(__name__)
 
 
 class Experiment3Callbacks(Experiment0Callbacks):
+    DEFAULT_CONFIG = Experiment0Callbacks.DEFAULT_CONFIG.update({'algorithm': 'dehghan'})
+
+    @inheritdoc(Experiment0Callbacks)
+    def __init__(self, legacy_callbacks_dict: Dict[str, callable] = None):
+        super().__init__(legacy_callbacks_dict)
+        self._algorithm = None
+
+    @inheritdoc(Experiment0Callbacks)
+    @inheritdoc(DehghanCacheCallbacks)
+    def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
+                         episode: MultiAgentEpisode, **kwargs):
+        super().on_episode_start(worker, base_env, policies, episode)
+        self._algorithm = self._policy.config['callbacks_config']['influxdb_log_config']['algorithm']
+
     @inheritdoc(Experiment0Callbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
         last_obs = episode.last_observation_for()
@@ -49,7 +63,7 @@ class Experiment3Callbacks(Experiment0Callbacks):
                     self._hit_prob = [0] * self._policy.n
                     for i in range(0, self._policy.n):
                         self._hit_prob[i] = hs[i]
-                    additional_info = {'hit_prob_estimation': self._hit_prob}
+                    additional_info = {'hit_prob_estimation': self._hit_prob, 'algorithm': self._algorithm}
                     self._influxdb_collector.add_step_point(info, additional_info)
                     if self._episode_step_cnt % 10 == 0:
                         self._influxdb_collector.write_points()
@@ -59,4 +73,4 @@ class Experiment3Callbacks(Experiment0Callbacks):
                 self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
             self._prev_env_time = env_time
-        self._episode_step_cnt += 1
+            self._episode_step_cnt += 1

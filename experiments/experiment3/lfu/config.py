@@ -9,6 +9,7 @@ TAU = 100.                          # Tau parameter of self-act LCE strategy (se
 CALLBACKS = Experiment3Callbacks    # Callbacks class for logging custom performance metrics
 XI = 0.                             # Importance weight for cache cost in performance objective compared to utility
 PERF_MEASURE_INTERVAL = 100.        # Interval of performance measurements (seconds). Recommended >= 100
+ALGO_NAME = 'lfu'                   # Algorithm name parameter for callbacks
 USE_INFLUXDB_LOG = False            # Whether to log experimental results to InfluxDB
 INFLUXDB_HOST = '129.254.190.47'                    # Host address of InfluxDB
 INFLUXDB_PORT = '8086'                              # Port address of InfluxDB

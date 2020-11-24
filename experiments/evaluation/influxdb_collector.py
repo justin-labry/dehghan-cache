@@ -39,7 +39,7 @@ class InfluxDBCollector:
                         datetime.timedelta(seconds=self._interval * info['episode_step_cnt']))
         self._data.append(
             {
-                'measurement': 'episode_step_measurement',
+                'measurement': 'episode_step_measurement' + '_' + additional_info['algorithm'],
                 'tags': {
                     'episode_step_cnt': info['episode_step_cnt'],
                 },
@@ -50,7 +50,8 @@ class InfluxDBCollector:
                     'util_value': info['util_value'],
                     'cache_cost_value': info['cache_cost_value'],
                     'cache_size': info['cache_size'],
-                    'cache_used': info['cache_used']
+                    'cache_used': info['cache_used'],
+                    'avg_hit_prob': info['avg_hit_prob']
                 }
             })
 
