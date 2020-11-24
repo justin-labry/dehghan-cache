@@ -28,7 +28,7 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
             'username': 'default_user',
             'password': 'default_pwd',
             'database': 'default_simu_result',
-            'virtual_simu_start_time': '2020/01/01-00:00:00'
+            'virtual_simu_start_time': '2020/01/01-00:00:00',
         }
     }
 
@@ -133,7 +133,7 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
                 self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
             self._prev_env_time = env_time
-        self._episode_step_cnt += 1
+            self._episode_step_cnt += 1
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
