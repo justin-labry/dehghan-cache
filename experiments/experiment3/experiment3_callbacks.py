@@ -73,4 +73,4 @@ class Experiment3Callbacks(Experiment0Callbacks):
                 self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._episode_step_cnt += 1
-            self._prev_env_time = env_time
+        self._prev_env_time = env_time
