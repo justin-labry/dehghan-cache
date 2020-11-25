@@ -18,7 +18,7 @@ INFLUXDB_PASSWORD = 'dfaastlcpw'                    # InfluxDB password
 INFLUXDB_DATABASE = 'dehghan_simu_result'           # InfluxDB database name
 INFLUXDB_V_SIMU_START_TIME = '2020/01/01-00:00:00'  # InfluxDB virtual simulation start time
 UTILITY_TYPE = 'beta-fairness'                      # Type of utility function
-UTILITY_BETA = 1.                                   # Beta parameter for beta-fairness utility function
+UTILITY_BETA = 0.                                   # Beta parameter for beta-fairness utility function
 N = 1000                                            # Total number of contents
 
 # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
