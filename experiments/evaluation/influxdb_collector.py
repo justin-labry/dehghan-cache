@@ -60,7 +60,7 @@ class InfluxDBCollector:
         for i in range(len(additional_info['hit_prob_estimation'])):
             self._data.append(
                 {
-                    'measurement': 'episode_step_hit_prob_measurement',
+                    'measurement': 'episode_step_hit_prob_measurement' + '_' + additional_info['algorithm'],
                     'tags': {
                         'episode_step_cnt': info['episode_step_cnt'],
                         'content_id': i+1  # content ID = list index + 1
