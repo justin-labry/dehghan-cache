@@ -19,7 +19,7 @@ class Experiment3Callbacks(Experiment0Callbacks):
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
-        self._algorithm = self._policy.config['callbacks_config']['influxdb_log_config']['algorithm']
+        self._algorithm = self._policy.config['callbacks_config']['algorithm']
 
     @inheritdoc(Experiment0Callbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
@@ -27,7 +27,7 @@ class Experiment3Callbacks(Experiment0Callbacks):
         last_info = episode.last_info_for()
         env_time = last_obs[0]
         i = int(last_obs[1])
-        hit = True if last_obs[2] == 1. else False
+        hit = True if last_obs[3] == 1. else False
         self._popularities[i] += 1
         self._hits[i] += 1 if hit else 0
 

@@ -87,7 +87,7 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
         last_info = episode.last_info_for()
         env_time = last_obs[0]
         i = int(last_obs[1])
-        hit = True if last_obs[2] == 1. else False
+        hit = True if last_obs[3] == 1. else False
         self._popularities[i] += 1
         self._hits[i] += 1 if hit else 0
 
