@@ -7,7 +7,6 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
 import math
-import numpy as np
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
 from dehghan_cache.dummy_cache_policy import DummyCachePolicy
