@@ -108,6 +108,14 @@ class DummyCachePolicy(RandomPolicy):
         return self._ss[i]
 
     @property
+    def ws(self):
+        return self._ws
+
+    @property
+    def ss(self):
+        return self._ss
+
+    @property
     def n(self):
         return self._n
 
