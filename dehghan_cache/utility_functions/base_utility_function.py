@@ -26,36 +26,36 @@ class BaseUtilityFunction(metaclass=ABCMeta):
         self._policy = policy
 
     @abstractmethod
-    def compute_u(self, i: int, h: float) -> float:
-        """Compute utility function of content i for given hit probability h
+    def compute_u(self, i: int, x: float) -> float:
+        """Compute utility function for given content i and its performance value x
 
         :param i: Content ID
-        :param h: Hit probability
-        :return: Utility value of content i for hit probability h
+        :param x: Performance value related to content
+        :return: Utility value for given i and x
         """
 
         raise NotImplementedError
 
     @abstractmethod
-    def compute_u_prime(self, i: int, h: float) -> float:
-        """Computes derivative of utility function for given content i and hit probability h. The utility function is
-        defined at the beginning of Section V in the ref.
+    def compute_u_prime(self, i: int, x: float) -> float:
+        """Computes derivative of utility function for given content i and its performance value x. The utility function
+        is defined at the beginning of Section V in the ref.
 
         :param i: Content ID
-        :param h: Hit probability
-        :return: Derivative of utility function for given content i and hit probability h
+        :param x: Performance value related to content
+        :return: Derivative of utility function for given i and x
         """
 
         raise NotImplementedError
 
     @abstractmethod
-    def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        """Computes inverse of derivative of utility function for given content i and Lagrange multiplier alpha.
-        The utility function is defined at the beginning of Section V in the ref.
+    def compute_u_prime_inverse(self, i: int, u_prime: float) -> float:
+        """Computes inverse of derivative of utility function for given content i and value of derivative of utility
+        function u_prime. The utility function is defined at the beginning of Section V in the ref.
 
         :param i: Content ID
-        :param alpha: Lagrange multiplier
-        :return: Inverse of derivative of utility function for content i
+        :param u_prime: Value of derivative of utility function
+        :return: Inverse of derivative of utility function for given w and u_prime
         """
 
         raise NotImplementedError

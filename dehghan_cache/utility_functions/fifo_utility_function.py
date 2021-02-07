@@ -31,47 +31,50 @@ class FifoUtilityFunction(BaseUtilityFunction):
         self._epsilon = epsilon
 
     @inheritdoc(BaseUtilityFunction)
-    def compute_u(self, i: int, h: float) -> float:
+    def compute_u(self, i: int, x: float) -> float:
         w = self._policy.w(i)
         s = self._policy.s(i)
-        return self.compute_u_(w, s, h, self._epsilon)
+        return self.compute_u_(w, s, x, self._epsilon)
 
     @inheritdoc(BaseUtilityFunction)
-    def compute_u_prime(self, i: int, h: float) -> float:
+    def compute_u_prime(self, i: int, x: float) -> float:
         w = self._policy.w(i)
         s = self._policy.s(i)
-        return w * s * (1. / max(h, self._epsilon) - 1)
+        return w * s * (1. / max(x, self._epsilon) - 1)
 
     @inheritdoc(BaseUtilityFunction)
-    def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        return self.compute_u_prime_inverse_(self._policy.w(i), alpha, self._epsilon)
+    def compute_u_prime_inverse(self, i: int, u_prime: float) -> float:
+        w = self._policy.w(i)
+        s = self._policy.s(i)
+        return self.compute_u_prime_inverse_(w, s, u_prime, self._epsilon)
 
     @staticmethod
-    def compute_u_(w: float, s: float, h: float, epsilon: float) -> float:
+    def compute_u_(w: float, s: float, x: float, epsilon: float) -> float:
         """Computes utility function for given content weight and hit probability and other parameters. The utility
         function is defined at the beginning of Section V in the ref.
 
         :param w: Weight of content
         :param s: Size of content
-        :param h: Hit probability of content
+        :param x: Performance value related to content
         :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
         :return: Utility for given content weight and hit probability
         """
 
-        return w * s * (math.log(h + epsilon) - h)
+        return w * s * (math.log(x + epsilon) - x)
 
     @staticmethod
-    def compute_u_prime_inverse_(w: float, alpha: float, epsilon: float) -> float:
-        """Computes inverse of derivative of utility function for given weight of content i and Lagrange multiplier.
-        The utility function is defined at Section VI-A in the ref.
+    def compute_u_prime_inverse_(w: float, s: float, u_prime: float, epsilon: float) -> float:
+        """Computes inverse of derivative of utility function for given content weight w, size s, its performance value
+        x and other parameters. The utility function is defined at the beginning of Section VI-A in the ref.
 
         :param w: Weight of content
-        :param alpha: Lagrange multiplier (See Section IV in the ref.)
+        :param s: Size of content
+        :param u_prime: Value of derivative of utility function
         :param epsilon: Small instead-of-zero value used for avoiding divide-by-zero error
         :return: Inverse of derivative of utility function for content i
         """
 
-        alpha = max(alpha, epsilon)
-        u_prime_inverse = 1. - 1. / (1. + w / alpha)
+        u_prime = max(u_prime, epsilon)
+        u_prime_inverse = 1. - 1. / (1. + w * s / u_prime)
         return u_prime_inverse
 

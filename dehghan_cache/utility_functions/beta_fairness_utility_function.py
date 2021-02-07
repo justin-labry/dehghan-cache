@@ -33,62 +33,68 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         self._beta = beta
 
     @inheritdoc(BaseUtilityFunction)
-    def compute_u(self, i: int, h: float) -> float:
+    def compute_u(self, i: int, x: float) -> float:
         w = self._policy.w(i)
         beta = self._beta
 
         if beta == 1.:
-            return w * math.log(h + self._epsilon)
+            return w * math.log(x + self._epsilon)
         else:
-            return w * max(h, self._epsilon) ** (1. - beta) / (1. - beta)
+            return w * max(x, self._epsilon) ** (1. - beta) / (1. - beta)
 
     @inheritdoc(BaseUtilityFunction)
-    def compute_u_prime(self, i: int, h: float) -> float:
+    def compute_u_prime(self, i: int, x: float) -> float:
         w = self._policy.w(i)
         beta = self._beta
         epsilon = self._epsilon
-        return self.compute_u_(w, h, beta, epsilon)
+        return self.compute_u_(w, x, beta, epsilon)
 
     @inheritdoc(BaseUtilityFunction)
-    def compute_u_prime_inverse(self, i: int, alpha: float) -> float:
-        return self.compute_u_prime_inverse_(self._policy.ws, self._policy.ss, self._policy.n, self._policy.b, i, alpha,
-                                             self._beta, self._epsilon)
+    def compute_u_prime_inverse(self, i: int, u_prime: float, **kwargs) -> float:
+        w = self._policy.w(i)
+        s = self._policy.s(i)
+        return self.compute_u_prime_inverse_(w, s, u_prime, self._epsilon, self._beta, self._policy.ws, self._policy.ss,
+                                             self._policy.n, self._policy.b, i)
 
     @staticmethod
-    def compute_u_(w: float, h: float, beta: float, epsilon: float):
-        """Computes utility function for given content weight and hit probability and other parameters. The utility
-        function is defined at the beginning of Section V in the ref.
+    def compute_u_(w: float, x: float, beta: float, epsilon: float) -> float:
+        """Computes utility function for given content weight w, its performance value x and other parameters. The
+        utility function is defined at the beginning of Section V in the ref.
 
         :param w: Weight of content
-        :param h: Hit probability of content
+        :param x: Performance value of content
         :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
         :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
-        :return: Utility for given content weight and hit probability
+        :return: Utility for given w, x, beta and epsilon
         """
 
         if beta == 1.:
-            return w * math.log(h + epsilon)
+            return w * math.log(x + epsilon)
         else:
-            return w * h ** (1. - beta) / (1. - beta)
+            # return w * self._epsilon ** (beta - 1.) * (x + self._epsilon) ** (1. - beta) / (1. - beta)
+            return w * x ** (1. - beta) / (1. - beta)
 
     @staticmethod
-    def compute_u_prime_inverse_(ws: np.ndarray, ss: np.ndarray, n: int, b: int, i: int, alpha: float, beta: float,
-                                 epsilon: float) -> float:
-        """Computes inverse of derivative of utility function for given content i and other parameters. The utility
-        function is defined at the beginning of Section V in the ref.
+    def compute_u_prime_inverse_(w: float, s: float, u_prime: float, epsilon: float = 10e-6, beta: float = 1.0,
+                                 ws: np.ndarray = None, ss: np.ndarray = None, n: int = None, b: int = None,
+                                 i: int = None) -> float:
+        """Computes inverse of derivative of utility function for given content weight w, size s, its performance value
+        x and other parameters. The utility function is defined at the beginning of Section V in the ref.
 
+        :param w: Weight of content
+        :param s: Size of content
+        :param u_prime: Value of derivative of utility function (See Section V in the ref.)
+        :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
+        :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
         :param ws: Weights of contents
         :param ss: Sizes of contents
         :param n: Number of contents
         :param b: Cache size
         :param i: Content ID
-        :param alpha: Lagrange multiplier (See Section IV in the ref.)
-        :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
-        :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
         :return: Inverse of derivative of utility function for content i
         """
 
-        alpha = max(alpha, epsilon)
+        u_prime = max(u_prime, epsilon)
         b = float(b)
 
         if beta == 0:   # See Section V-A in the ref.
@@ -106,7 +112,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
                     break
             u_prime_inverse = us_prime_inverse[i]
         elif beta == np.inf:    # See Section V-D in the ref.
-            u_prime_inverse = b / (ss[i] * (n - 1))
+            u_prime_inverse = min(1., float(b) / (s * float(n - 1)))
         else:                   # Case of Section V-B and V-C in the ref.
-            u_prime_inverse = ws[i] ** (1. / beta) / (ss[i] * (alpha ** (1. / beta)))
+            u_prime_inverse = w ** (1. / beta) / u_prime ** (1. / beta)
         return u_prime_inverse
