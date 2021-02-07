@@ -1,8 +1,11 @@
 """
 Dehghan's utility maximization-based network caching agent for controlling time-to-live (TTL) value of each contents
-in a network cache. This is implemented based on following reference:
-M. Dehghan et al., "A utility optimization approach to network cache design," IEEE/ACM Trans. Netw., vol. 27, no. 3,
+in a network cache. This policy also supports Panigrahy's hit rate based cache utility maximization. It is implemented
+based on following references:
+1. M. Dehghan et al., "A utility optimization approach to network cache design," IEEE/ACM Trans. Netw., vol. 27, no. 3,
 pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOCOM 2016).
+2. N. K. Panigrahy et al., "Hit rate vs. hit probability based cache utility maximization," ACM SIGMETRICS Performance
+Evaluation Review, vol. 45, no. 2, pp. 21-23, Sept. 2017.
 """
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
@@ -36,24 +39,34 @@ DEFAULT_CONFIG = with_common_config({
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     'utility_type': 'beta-fairness',
 
-    'utility_config': {                 # Configs for utility function object
-        # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref.)
+    'utility_config': {             # Configs for utility function object
+        # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
+        'input': 'hit-probability',
+
+        # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref. 1)
         'beta': 1.
     },
-    'n': 16,                            # Number of contents
-    'w': 1,                             # Weight of each content
-    's': 1,                             # Size of each content
-    'b_initial': 5,                     # Initial cache size
-    't_default': 4.0,                   # Default time-to-live (TTL) value for unseen content
+
+    'n': 16,                        # Number of contents
+    'w_0': 1,                       # Initial weight of each content
+    's_0': 1,                       # Initial size of each content
+    'b_0': 5,                       # Initial cache size
+    't_0': 4.0,                     # Initial time-to-live (TTL) value for unseen content
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',
 
-    'c_coeff': 0.01,                    # Coefficient of cost function for extra storage
-    'lr_k': 0.001,                      # TTL update rate for each content
-    'lr_gamma': 0.001,                  # Update rate for Lagrange multiplier (See Section VII in the ref.)
-    'is_lambda_as_w': True,             # Whether lambda as w
-    'epsilon': 1e-6,                    # Small instead-of-zero value used for avoiding divide-by-zero error
+    'c_coeff': 0.01,                # Coefficient of cost function for extra storage
+    'lr_k': 0.001,                  # TTL update rate for each content
+    'lr_gamma': 0.001,              # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
+
+    # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it
+    # is received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received
+    # from environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w.
+    # Default is 'none'
+    'w_preprocess_type': 'none',
+
+    'epsilon': 1e-6,                # Small instead-of-zero value used for avoiding divide-by-zero error
 
     # Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
     # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
@@ -63,13 +76,20 @@ DEFAULT_CONFIG = with_common_config({
     # is_elastic_b parameter is True
     'b_update_interval': 0.,
 
-    # Type of arrival rate (lambda) calculation: 'mu-estimate', 'lambda-estimate', and 'zipf'. 'mu-estimate' means that
-    # lambda is indirectly estimated by estimating the average of inter-arrival time. 'lambda-estimate' means that
+    # Type of arrival (lambda) statistics: 'inter-arrival-time', 'arrival-rate', and 'zipf'. 'inter-arrival-time' means
+    # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'arrival-rate' means that
     # lambda is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows Zipf
-    # distribution with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'mu-estimate'
-    'lambda_calc_type': 'mu-estimate',
-    'lambda_calc_config': {             # Configs for lambda calculation
-        'z': 0.8                        # Skewness parameter. Effective only for 'zipf' calculation type
+    # distribution with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
+    'arrival_stats_type': 'inter-arrival-time',
+
+    'arrival_stats_config': {           # Configs for arrival statistics
+        # Type of estimation: 'moving-average', 'total-average', and 'unbiased sampling'. 'unbiased sampling' means that
+        # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D
+        # in ref. Note that 'unbiased sampling' is effective only for 'inter-arrival-time' statistics type
+        'estimate_type': 'moving-average',
+
+        'lr': 0.01,                 # Update rate for arrival estimate. Effective for 'moving-average' estimate type
+        'z': 0.8                    # Skewness parameter. Effective only for 'zipf' statistics type
     },
 })
 
@@ -80,16 +100,32 @@ def validate_config(config: dict):
     config['train_batch_size'] = 1
     config['alg_type'] = config['alg_type'].lower()
     config['utility_type'] = config['utility_type'].lower()
+    config['utility_config']['input'] = config['utility_config']['input'].lower()
     config['c_type'] = config['c_type'].lower()
+    config['w_preprocess_type'] = config['w_preprocess_type'].lower()
+    config['arrival_stats_type'] = config['arrival_stats_type'].lower()
+    config['arrival_stats_config']['estimate_type'] = config['arrival_stats_config']['estimate_type'].lower()
     if config['alg_type'] not in ['primal', 'dual', 'primal-dual']:
         logger.info('Algorithm type is invalid. Setting default one: primal-dual.')
         config['alg_type'] = 'primal-dual'
     if config['utility_type'] not in ['fifo', 'lru', 'beta-fairness']:
         logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
         config['utility_type'] = 'beta-fairness'
+    if config['utility_config']['input'] not in ['hit-probability', 'hit-rate']:
+        logger.info('Utility function input is invalid. Setting default one: beta-fairness.')
+        config['utility_config']['input'] = 'hit-probability'
     if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
         logger.info('Cost function type is invalid. Setting default one: linear.')
         config['c_type'] = 'linear'
+    if config['w_preprocess_type'] not in ['none', 'lambda-as-w', 'lambda-weighted']:
+        logger.info('Weight preprocessing type is invalid. Setting default one: none.')
+        config['w_preprocess_type'] = 'none'
+    if config['arrival_stats_type'] not in ['inter-arrival-time', 'arrival-rate', 'zipf']:
+        logger.info('Arrival statistics type is invalid. Setting default one: inter-arrival-time.')
+        config['arrival_stats_type'] = 'inter-arrival-time'
+    if config['arrival_stats_config']['estimate_type'] not in ['moving-average', 'total-average', 'unbiased-sampling']:
+        logger.info('Arrival statistics estimate type is invalid. Setting default one: moving-average.')
+        config['arrival_stats_config']['estimate_type'] = 'moving-average'
     if config['utility_type'] == 'fifo' and config['is_reset']:
         logger.info('FIFO utility function should be used with non-reset TTL cache. Setting non-reset TTL mode.')
         config['is_reset'] = False
@@ -97,8 +133,14 @@ def validate_config(config: dict):
         logger.info('LRU utility function should be used with reset TTL cache. Setting reset TTL mode.')
         config['is_reset'] = True
     if not config['alg_type'] == 'dual' and config['is_elastic_b']:
-        logger.info('Cache size should be fixed when we use dual type gradient update. Setting fixed sized cache mode')
+        logger.info('Cache size should be fixed when we use dual type gradient update. Setting fixed sized cache mode.')
         config['is_elastic_b'] = False
+    if (not config['arrival_stats_type'] == 'inter-arrival-time' and
+            config['arrival_stats_config']['estimate_type'] == 'unbiased-sampling'):
+        logger.info('Arrival statistics type should be \'inter-arrival-time\''
+                    ' when we use unbiased sampling as estimate type.' 
+                    'Setting \'inter-arrival-time\' as statistics type.')
+        config['arrival_stats_type'] = 'inter-arrival-time'
 
 
 def execution_plan(workers: WorkerSet, config: dict):

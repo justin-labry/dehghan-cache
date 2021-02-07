@@ -1,8 +1,11 @@
 """
 Dehghan's utility maximization-based network caching policy for controlling time-to-live (TTL) value of each contents
-in a network cache. This is implemented based on following reference:
-M. Dehghan et al., "A utility optimization approach to network cache design," IEEE/ACM Trans. Netw., vol. 27, no. 3,
+in a network cache. This policy also supports Panigrahy's hit rate based cache utility maximization. It is implemented
+based on following references:
+1. M. Dehghan et al., "A utility optimization approach to network cache design," IEEE/ACM Trans. Netw., vol. 27, no. 3,
 pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOCOM 2016).
+2. N. K. Panigrahy et al., "Hit rate vs. hit probability based cache utility maximization," ACM SIGMETRICS Performance
+Evaluation Review, vol. 45, no. 2, pp. 21-23, Sept. 2017.
 """
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
@@ -48,13 +51,14 @@ class DehghanCachePolicy(Policy):
         # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
         self._utility_type = config['utility_type']
 
-        # Fairness parameter of utility function (See the beginning of Section V in the ref.)
+        # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
+        self._utility_input = config['utility_config']['input']
+
+        # Fairness parameter of utility function (See the beginning of Section V in the ref. 1)
         self._beta = config['utility_config']['beta']
 
         self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
-
         import dehghan_cache.utility_functions
-
         if self._utility_type == 'fifo':
             self._u = dehghan_cache.utility_functions.FifoUtilityFunction(self, self._epsilon)
         elif self._utility_type == 'lru':
@@ -66,67 +70,75 @@ class DehghanCachePolicy(Policy):
         # contents
         self._n = config['n'] + 1   # Number of contents
 
-        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w']          # Content weight vector
-        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s']          # Content size vector
+        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w_0']        # Content weight vector
+        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s_0']        # Content size vector
         self._hs = np.zeros(shape=(self._n,), dtype=np.float)                       # Hit probability vector
-        self._ts = np.ones(shape=(self._n,), dtype=np.float) * config['t_default']  # TTL vector
+        self._rs = np.zeros(shape=(self._n,), dtype=np.float)                       # Hit rate vector
+        self._ts = np.ones(shape=(self._n,), dtype=np.float) * config['t_0']        # TTL vector
         self._ks = np.ones(shape=(self._n,), dtype=np.float) * config['lr_k']       # TTL update rate vector
-        self._b = config['b_initial']       # Initial cache size
+        self._b = config['b_0']                                                     # Initial cache size
 
         # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
         self._c_type = config['c_type']
 
         self._c_coeff = config['c_coeff']   # Coefficient of cost function for extra storage
-        self._gamma = config['lr_gamma']    # Update rate for Lagrange multiplier (See Section VII in the ref.)
+        self._gamma = config['lr_gamma']    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
-        # Whether if we use arrival rate lambda as weight for each content
-        self._is_lambda_as_w = config['is_lambda_as_w']
+        # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used
+        # as it is received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one
+        # received from environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short,
+        # w = lambda * w. Default is 'none'
+        self._w_preprocess_type = config['w_preprocess_type']
 
         self._is_elastic_b = config['is_elastic_b']     # Whether cache size is elastic or not
 
         # Cache size update interval. 0 means that cache size is updated for each action
         self._b_update_interval = config['b_update_interval']
 
-        # Type of arrival rate (lambda) calculation: 'mu-estimate', 'lambda-estimate', and 'zipf'. 'mu-estimate' means
-        # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'lambda-estimate' means
-        # that lambda is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows
-        # Zipf distribution with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'mu-estimate'
-        self._lambda_calc_type = config['lambda_calc_type']
+        # Type of arrival rate (lambda) statistics: 'inter-arrival-time', 'arrival-rate', and 'zipf'.
+        # 'inter-arrival time' means that lambda is indirectly estimated by estimating the average of inter-arrival
+        # time. 'arrival-rate' means that lambda is directly  estimated by dividing the number of arrivals by time.
+        # 'zipf' means that lambda follows Zipf distribution with 1 / i^{z} where i is content ID and z is skewness
+        # parameter. Default is 'inter-arrival-time'
+        self._arrival_stats_type = config['arrival_stats_type']
 
-        self._z = config['lambda_calc_config']['z']
+        self._arrival_stats_estimate_type = config['arrival_stats_config']['estimate_type']
+        self._lr_arrival_stats = config['arrival_stats_config']['lr']
+        self._z = config['arrival_stats_config']['z']
 
-        self._alpha = 0.            # Lagrange multiplier (See Section IV in the ref.)
+        # Lagrange multiplier (See Section IV in the ref. 1). It is same as eta in Eq. (5) in Section IV in the ref. 2
+        self._alpha = 0.
+
         self._prev_env_time = 0.    # Previous decision making time in environment
-
-        if self._lambda_calc_type == 'lambda-estimate':
+        if self._arrival_stats_type == 'arrival-rate':
             # Duration of experience the agent have after initialization. The term 'experience' includes multiple
             # episodes
             self._total_experience_duration = 0.
 
             self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
             self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
-        elif self._lambda_calc_type == 'zipf':
+        elif self._arrival_stats_type == 'zipf':
             self._lambdas = np.array([0.] + [1. / (float(i) ** self._z) for i in range(1, self._n)])
             self._lambdas = self._lambdas / np.sum(self._lambdas)
         else:
             self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
             self._taus = np.zeros(shape=(self._n,), dtype=np.float)         # Mean inter-arrival time vector
             self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)     # Inter-arrival time sum vector
+        if self._w_preprocess_type == 'lambda-as-w' or self._w_preprocess_type == 'lambda-weighted':
+            # Set _ws[i] as zero if we use arrival rate as weight or re-weight ws by arrival rate
+            self._ws = self._ws * 0.
 
-        if self._is_lambda_as_w:
-            self._ws = self._ws * 0.    # Set _ws[i] as zero if we use arrival rate as weight
-
-        self._compute_action = {
+        self._compute_action = {    # Dictionary for branching in self._compute_actions()
             'primal': lambda env_time, i, hit: self._compute_action_primal(env_time, i),
             'dual': lambda env_time, i, hit: self._compute_action_dual(env_time, i),
             'primal-dual': lambda env_time, i, hit: self._compute_action_primal_dual(env_time, i, hit)
         }
-        self._learn_one_step = {
+        self._learn_one_step = {    # Dictionary for branching in self._learn_on_batch()
             'primal': lambda: None,
             'dual': lambda: self._learn_alpha(),
             'primal-dual': lambda: self._learn_alpha(),
         }
-        self._ws[0] = self._ss[0] = self._hs[0] = self._ts[0] = self._ks[0] = 0.
+        self._ws[0] = self._ss[0] = self._hs[0] = self._rs[0] = self._ts[0] = self._ks[0] = 0.
         super().__init__(observation_space, action_space, config)
 
     @override(Policy)
@@ -163,18 +175,19 @@ class DehghanCachePolicy(Policy):
         for obs, info in zip(obs_batch, info_batch):
             env_time = obs[0]
             i = int(obs[1])
-            r = obs[2]
-            hit = obs[3] == 1.
-            if self._lambda_calc_type == 'mu-estimate':
-                self._arrival_nums[i] += 1
-                self._tau_sums[i] += (self._ts[i] - r)
-                self._taus[i] = self._tau_sums[i] / int(self._arrival_nums[i])
-            elif self._lambda_calc_type == 'lambda-estimate':
-                self._arrival_nums[i] += 1
-                self._total_experience_duration += env_time - self._prev_env_time
-                self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
-            if self._is_lambda_as_w:
-                self._ws[i] = self._estimate_lambda(i)
+            w = obs[2]
+            s = obs[3]
+            r = obs[4]
+            hit = obs[5] == 1.
+            self._update_arrival_stats(env_time, i, r)
+            lambda_ = self._estimate_lambda(i)
+            if self._w_preprocess_type == 'lambda-as-w':
+                self._ws[i] = lambda_
+            elif self._w_preprocess_type == 'lambda-weighted':
+                self._ws[i] = lambda_ * w
+            else:
+                self._ws[i] = w
+            self._ss[i] = s
             t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
             self._prev_env_time = env_time
             actions.append((np.array(t, dtype=np.float), np.array(self._b, dtype=np.uint32)))
@@ -197,11 +210,11 @@ class DehghanCachePolicy(Policy):
     def get_weights(self) -> tuple:
         """Returns model weights (current state values of control algorithm)
 
-        :return: Tuple of current state vectors of contents (_ws, _ss, _hs, _ts, _ks), cache size (_b), and
+        :return: Tuple of current state vectors of contents (_ws, _ss, _hs, _rs, _ts, _ks), cache size (_b), and
         lagrange multiplier (_alpha)
         """
 
-        return self._ws, self._ss, self._hs, self._ts, self._ks, self._b, self._alpha
+        return self._ws, self._ss, self._hs, self._rs, self._ts, self._ks, self._b, self._alpha
 
     @override(Policy)
     def set_weights(self, weights: tuple):
@@ -214,10 +227,11 @@ class DehghanCachePolicy(Policy):
         self._ws = weights[0]
         self._ss = weights[1]
         self._hs = weights[2]
-        self._ts = weights[3]
-        self._ks = weights[4]
-        self._b = weights[5]
-        self._alpha = weights[6]
+        self._rs = weights[3]
+        self._ts = weights[4]
+        self._ks = weights[5]
+        self._b = weights[6]
+        self._alpha = weights[7]
 
     @override(Policy)
     def export_model(self, export_dir: str):
@@ -227,24 +241,41 @@ class DehghanCachePolicy(Policy):
         """
 
         with h5py.File(export_dir, 'w') as f:
-            f['/deghghan_cache_policy/ws'] = self._ws
-            f['/deghghan_cache_policy/ss'] = self._ss
-            f['/deghghan_cache_policy/hs'] = self._hs
-            f['/deghghan_cache_policy/ts'] = self._ts
-            f['/deghghan_cache_policy/ks'] = self._ks
-            f['/deghghan_cache_policy/b'] = self._b
-            f['/deghghan_cache_policy/alpha'] = self._alpha
-            f['/deghghan_cache_policy'].attrs['checkpoint_json_indent'] = self._checkpoint_json_indent
-            f['/deghghan_cache_policy'].attrs['is_reset'] = self._is_reset
-            f['/deghghan_cache_policy'].attrs['alg_type'] = self._alg_type
-            f['/deghghan_cache_policy'].attrs['utility_type'] = self._utility_type
-            f['/deghghan_cache_policy'].attrs['beta'] = self._beta
-            f['/deghghan_cache_policy'].attrs['n'] = self._n
-            f['/deghghan_cache_policy'].attrs['c_type'] = self._c_type
-            f['/deghghan_cache_policy'].attrs['c_coeff'] = self._c_coeff
-            f['/deghghan_cache_policy'].attrs['lr_gamma'] = self._gamma
-            f['/deghghan_cache_policy'].attrs['is_lambda_as_w'] = self._is_lambda_as_w
-            f['/deghghan_cache_policy'].attrs['epsilon'] = self._epsilon
+            f['/dehghan_cache_policy/ws'] = self._ws
+            f['/dehghan_cache_policy/ss'] = self._ss
+            f['/dehghan_cache_policy/hs'] = self._hs
+            f['/dehghan_cache_policy/rs'] = self._rs
+            f['/dehghan_cache_policy/ts'] = self._ts
+            f['/dehghan_cache_policy/ks'] = self._ks
+            f['/dehghan_cache_policy/b'] = self._b
+            f['/dehghan_cache_policy/alpha'] = self._alpha
+            f['/dehghan_cache_policy'].attrs['checkpoint_json_indent'] = self._checkpoint_json_indent
+            f['/dehghan_cache_policy'].attrs['is_reset'] = self._is_reset
+            f['/dehghan_cache_policy'].attrs['alg_type'] = self._alg_type
+            f['/dehghan_cache_policy'].attrs['utility_type'] = self._utility_type
+            f['/dehghan_cache_policy'].attrs['utility_config/input'] = self._utility_input
+            f['/dehghan_cache_policy'].attrs['utility_config/beta'] = self._beta
+            f['/dehghan_cache_policy'].attrs['epsilon'] = self._epsilon
+            f['/dehghan_cache_policy'].attrs['n'] = self._n
+            f['/dehghan_cache_policy'].attrs['c_type'] = self._c_type
+            f['/dehghan_cache_policy'].attrs['c_coeff'] = self._c_coeff
+            f['/dehghan_cache_policy'].attrs['lr_gamma'] = self._gamma
+            f['/dehghan_cache_policy'].attrs['w_preprocess_type'] = self._w_preprocess_type
+            f['/dehghan_cache_policy'].attrs['is_elastic_b'] = self._is_elastic_b
+            f['/dehghan_cache_policy'].attrs['b_update_interval'] = self._b_update_interval
+            f['/dehghan_cache_policy'].attrs['arrival_stats_type'] = self._arrival_stats_type
+            f['/dehghan_cache_policy'].attrs['arrival_stats_config/estimate_type'] = self._arrival_stats_estimate_type
+            f['/dehghan_cache_policy'].attrs['arrival_stats_config/lr'] = self._lr_arrival_stats
+            f['/dehghan_cache_policy'].attrs['arrival_stats_config/z'] = self._z
+            if self._arrival_stats_type == 'arrival-rate' or self._arrival_stats_type == 'zipf':
+                f['/dehghan_cache_policy'].attrs['lambdas'] = self._lambdas
+            if self._arrival_stats_type == 'inter-arrival-time' or self._arrival_stats_type == 'arrival-rate':
+                f['/dehghan_cache_policy'].attrs['arrival_nums'] = self._arrival_nums
+            if self._arrival_stats_type == 'arrival-rate':
+                f['/dehghan_cache_policy'].attrs['total_experience_duration'] = self._total_experience_duration
+            elif self._arrival_stats_type == 'inter-arrival-time':
+                f['/dehghan_cache_policy'].attrs['taus'] = self._taus
+                f['/dehghan_cache_policy'].attrs['tau_sums'] = self._tau_sums
 
     @override(Policy)
     def export_checkpoint(self, export_dir: str):
@@ -254,25 +285,42 @@ class DehghanCachePolicy(Policy):
         """
 
         is_filtered = list(filter(lambda i: self._ts[i] > 0, range(0, self._n_content)))
-        checkpoint = {'checkpoint_json_ident': str(self._checkpoint_json_indent),
+        checkpoint = {'is': [str(i) for i in is_filtered],
+                      'ws': [str(self._ws[i]) for i in is_filtered],
+                      'ss': [str(self._ss[i]) for i in is_filtered],
+                      'hs': [str(self._hs[i]) for i in is_filtered],
+                      'rs': [str(self._rs[i]) for i in is_filtered],
+                      'ts': [str(self._ts[i]) for i in is_filtered],
+                      'ks': [str(self._ks[i]) for i in is_filtered],
+                      'b': str(self._b),
+                      'alpha': str(self._alpha),
+                      'checkpoint_json_ident': str(self._checkpoint_json_indent),
                       'is_reset': str(self._is_reset),
                       'alg_type': self._alg_type,
                       'utility_type': self._utility_type,
+                      'utility_input': self._utility_input,
                       'beta': str(self._beta),
+                      'epsilon': str(self._epsilon),
                       'n': str(self._n),
                       'c_type': self._c_type,
                       'c_coeff': str(self._c_coeff),
                       'lr_gamma': str(self._gamma),
-                      'is_lambda_as_w': str(self._is_lambda_as_w),
-                      'epsilon': str(self._epsilon),
-                      'is': [str(i) for i in is_filtered],
-                      'ws': [str(self._ws[i]) for i in is_filtered],
-                      'ss': [str(self._ss[i]) for i in is_filtered],
-                      'hs': [str(self._hs[i]) for i in is_filtered],
-                      'ts': [str(self._ts[i]) for i in is_filtered],
-                      'ks': [str(self._ks[i]) for i in is_filtered],
-                      'b': str(self._b),
-                      'alpha': str(self._alpha)}
+                      'w_preprocess_type': str(self._w_preprocess_type),
+                      'is_elastic_b': str(self._is_elastic_b),
+                      'b_update_interval': str(self._b_update_interval),
+                      'arrival_stats_type': str(self._arrival_stats_type),
+                      'arrival_stats_estimate_type': str(self._arrival_stats_estimate_type),
+                      'lr_arrival_stats': str(self._lr_arrival_stats),
+                      'z': str(self._z)}
+        if self._arrival_stats_type == 'arrival-rate' or self._arrival_stats_type == 'zipf':
+            checkpoint['lambdas'] = self._lambdas
+        if self._arrival_stats_type == 'inter-arrival-time' or self._arrival_stats_type == 'arrival-rate':
+            checkpoint['arrival_nums'] = self._arrival_nums
+        if self._arrival_stats_type == 'arrival-rate':
+            checkpoint['total_experience_duration'] = self._total_experience_duration
+        elif self._arrival_stats_type == 'inter-arrival-time':
+            checkpoint['taus'] = self._taus
+            checkpoint['tau_sums'] = self._tau_sums
         with open(export_dir, 'w') as f:
             json.dump(checkpoint, f, indent=self._checkpoint_json_indent)
 
@@ -287,6 +335,7 @@ class DehghanCachePolicy(Policy):
             self._ws = f['/deghghan_cache_policy/ws']
             self._ss = f['/deghghan_cache_policy/ss']
             self._hs = f['/deghghan_cache_policy/hs']
+            self._rs = f['/deghghan_cache_policy/rs']
             self._ts = f['/deghghan_cache_policy/ts']
             self._ks = f['/deghghan_cache_policy/ks']
             self._b = f['/deghghan_cache_policy/b']
@@ -295,13 +344,86 @@ class DehghanCachePolicy(Policy):
             self._is_reset = f['/deghghan_cache_policy'].attrs['is_reset']
             self._alg_type = f['/deghghan_cache_policy'].attrs['alg_type']
             self._utility_type = f['/deghghan_cache_policy'].attrs['utility_type']
+            self._utility_input = f['/dehghan_cache_policy'].attrs['utility_config/input']
+            self._beta = f['/dehghan_cache_policy'].attrs['utility_config/beta']
+            self._epsilon = f['/deghghan_cache_policy'].attrs['epsilon']
             self._n = f['/deghghan_cache_policy'].attrs['n']
-            self._beta = f['/deghghan_cache_policy'].attrs['beta']
             self._c_type = f['/deghghan_cache_policy'].attrs['c_type']
             self._c_coeff = f['/deghghan_cache_policy'].attrs['c_coeff']
             self._gamma = f['/deghghan_cache_policy'].attrs['lr_gamma']
-            self._is_lambda_as_w = f['/deghghan_cache_policy'].attrs['is_lambda_as_w']
-            self._epsilon = f['/deghghan_cache_policy'].attrs['epsilon']
+            self._w_preprocess_type = f['/deghghan_cache_policy'].attrs['w_preprocess_type']
+            self._is_elastic_b = f['/dehghan_cache_policy'].attrs['is_elastic_b']
+            self._b_update_interval = f['/dehghan_cache_policy'].attrs['b_update_interval']
+            self._arrival_stats_type = f['/dehghan_cache_policy'].attrs['arrival_stats_type']
+            self._arrival_stats_estimate_type = f['/dehghan_cache_policy'].attrs['arrival_stats_config/estimate_type']
+            self._lr_arrival_stats = f['/dehghan_cache_policy'].attrs['arrival_stats_config/lr']
+            self._z = f['/dehghan_cache_policy'].attrs['arrival_stats_config/z']
+            if self._arrival_stats_type == 'arrival-rate' or self._arrival_stats_type == 'zipf':
+                self._lambdas = f['/dehghan_cache_policy'].attrs['lambdas']
+            if self._arrival_stats_type == 'inter-arrival-time' or self._arrival_stats_type == 'arrival-rate':
+                self._arrival_nums = f['/dehghan_cache_policy'].attrs['arrival_nums']
+            if self._arrival_stats_type == 'arrival-rate':
+                self._total_experience_duration = f['/dehghan_cache_policy'].attrs['total_experience_duration']
+            elif self._arrival_stats_type == 'inter-arrival-time':
+                self._taus = f['/dehghan_cache_policy'].attrs['taus']
+                self._tau_sums = f['/dehghan_cache_policy'].attrs['tau_sums']
+            self._compute_action = {  # Dictionary for branching in self._compute_actions()
+                'primal': lambda env_time, i, hit: self._compute_action_primal(env_time, i),
+                'dual': lambda env_time, i, hit: self._compute_action_dual(env_time, i),
+                'primal-dual': lambda env_time, i, hit: self._compute_action_primal_dual(env_time, i, hit)
+            }
+            self._learn_one_step = {  # Dictionary for branching in self._learn_on_batch()
+                'primal': lambda: None,
+                'dual': lambda: self._learn_alpha(),
+                'primal-dual': lambda: self._learn_alpha(),
+            }
+            self._prev_env_time = 0.
+
+    @override(Policy)
+    def compute_gradients(self, postprocessed_batch):
+        """Computes gradients against a batch of experiences.
+
+        Either this or learn_on_batch() must be implemented by subclasses.
+
+        Returns:
+            grads (list): List of gradient output values
+            info (dict): Extra policy-specific values
+        """
+
+        pass
+
+    @override(Policy)
+    def apply_gradients(self, gradients):
+        """Applies previously computed gradients.
+
+        Either this or learn_on_batch() must be implemented by subclasses.
+        """
+
+        pass
+
+    @override(Policy)
+    def compute_log_likelihoods(self, actions, obs_batch, state_batches=None, prev_action_batch=None,
+                                prev_reward_batch=None):
+        """Computes the log-prob/likelihood for a given action and observation.
+
+        Args:
+            actions (Union[List,np.ndarray]): Batch of actions, for which to
+                retrieve the log-probs/likelihoods (given all other inputs:
+                obs, states, ..).
+            obs_batch (Union[List,np.ndarray]): Batch of observations.
+            state_batches (Optional[list]): List of RNN state input batches,
+                if any.
+            prev_action_batch (Optional[List,np.ndarray]): Batch of previous
+                action values.
+            prev_reward_batch (Optional[List,np.ndarray]): Batch of previous
+                rewards.
+
+        Returns:
+            log-likelihoods (np.ndarray): Batch of log probs/likelihoods, with
+                shape: [BATCH_SIZE].
+        """
+
+        pass
 
     def w(self, i):
         """Returns weight of content i
@@ -330,6 +452,15 @@ class DehghanCachePolicy(Policy):
 
         return self._hs[i]
 
+    def r(self, i):
+        """Returns hit rate of content i
+
+        :param i: Content ID
+        :return: Hit rate of content i
+        """
+
+        return self._rs[i]
+
     def t(self, i):
         """Returns TTL of content i
 
@@ -349,7 +480,7 @@ class DehghanCachePolicy(Policy):
         return self._ks[i]
 
     def _compute_action_primal(self, env_time, i) -> tuple:
-        """Controls TTL value of content i and cache size by obtaining the primal solution of Eq. (9) in the ref.
+        """Controls TTL value of content i and cache size by obtaining the primal solution of Eq. (9) in the ref. 1
 
         :param env_time: Current time in environment
         :param i: Content ID
@@ -358,27 +489,28 @@ class DehghanCachePolicy(Policy):
 
         s = self._ss[i]
         h = self._hs[i]
+        r = self._rs[i]
         t = self._ts[i]
         k = self._ks[i]
+        x = h if self._utility_input == 'hit-probability' else r
 
         # Derivative of utility for content i (See the beginning of Section V of the ref.)
-        u_prime = self._u.compute_u_prime(i, h)
+        u_prime = self._u.compute_u_prime(i, x)
 
         b_c = np.sum(self._ss * self._hs)
 
-        # Derivative of cost for extra cache storage (See Section IV-B of the ref.)
+        # Derivative of cost for extra cache storage (See Section IV-B of the ref. 1)
         c_prime = self._compute_c_prime(b_c - self._b)
 
-        # Gradient ascent control (See Section VII-B of the ref.)
+        # Gradient ascent control (See Section VII-B of the ref. 1)
         self._ts[i] = max(0., t + k * (u_prime - s * c_prime))
 
         self._hs[i] = self._compute_h(i)  # Hit probability of content i
-
+        self._rs[i] = self._hs[i] / self._estimate_lambda(i)
         if self._is_elastic_b:
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
-                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref.
-
+                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref. 1
         return self._ts[i], self._b
 
     def _compute_action_dual(self, env_time, i):
@@ -389,20 +521,31 @@ class DehghanCachePolicy(Policy):
         :return: Tuple of TTL for content i and cache size
         """
 
+        s = self._ss[i]
         lambda_ = self._estimate_lambda(i)
         alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
+        if self._utility_input == 'hit-probability':
+            # Inverse of derivative of utility function (See Eq. (5) and Section V of the ref. 1)
+            h = self._u.compute_u_prime_inverse(i, alpha * s)
 
-        # Inverse of derivative of utility function (See Eq. (5) and Section V of the ref.)
-        h = self._u.compute_u_prime_inverse(i, alpha)
+            r = lambda_ * h
+        else:
+            # Inverse of derivative of utility function (See and Section IV of the ref. 2)
+            r = self._u.compute_u_prime_inverse(i, alpha * s / lambda_)
+
+            h = r / lambda_
+
+        # Defensive codes for avoiding the cases when h > 1 or r > lambda_
+        self._hs[i] = h = np.clip(np.array(h), 0., 1.).item()
+        self._rs[i] = r = np.clip(np.array(r), 0., 1. * lambda_).item()
 
         # Defensive codes for avoiding the cases 1 - h == 0
-        self._hs[i] = h = np.clip(np.array(h), 0.,  1. - self._epsilon).item()
+        h = np.clip(np.array(h), 0., 1. - self._epsilon).item()
 
-        if self._is_reset:  # Update of t_{i} (See Eq. (15) in Section VII-A of the ref.)
+        if self._is_reset:  # Update of t_{i} (See Eq. (15) in Section VII-A of the ref. 1)
             self._ts[i] = -1. / lambda_ * math.log(1. - h)
         else:
             self._ts[i] = -1. / lambda_ * (1. - 1. / (1. - h))
-
         return self._ts[i], self._b
 
     def _compute_action_primal_dual(self, env_time, i, hit) -> tuple:
@@ -414,26 +557,26 @@ class DehghanCachePolicy(Policy):
         :param hit: Whether the requested content i is hit or missed in cache
         :return: Tuple of TTL for content i and cache size
         """
-        x = None
 
+        s = self._ss[i]
         t = self._ts[i]
-        alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
+        alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref. 1.
         lambda_ = self._estimate_lambda(i)
-        u_prime_inverse = self._u.compute_u_prime_inverse(i, alpha)
-
+        if self._utility_input == 'hit-probability':
+            delta = self._u.compute_u_prime_inverse(i, alpha * s)
+        else:
+            delta = self._u.compute_u_prime_inverse(i, alpha * s / lambda_) / lambda_
         if hit:  # Gradient ascent control for t_{i} (See Eq. (16) in the ref.)
-            self._ts[i] = t - (1. - u_prime_inverse)
+            self._ts[i] = t - (1. - delta)
             # self._ts[i] = t - (alpha * self._ss[i] - lambda_) / max(alpha * self._ss[i], self._epsilon)
         else:
-            self._ts[i] = t + u_prime_inverse
+            self._ts[i] = t + delta
             # self._ts[i] = t + lambda_ / max(alpha * self._ss[i], self._epsilon)
         self._hs[i] = self._compute_h(i)    # Hit probability of content i
-
         if self._is_elastic_b:
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
                 self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref.
-
         return self._ts[i], self._b
 
     def _learn_alpha(self):
@@ -443,7 +586,7 @@ class DehghanCachePolicy(Policy):
         b = self._b                         # Cache size
         alpha = self._alpha                 # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
         gamma = self._gamma                 # Update rate for Lagrange multiplier
-        b_c = np.sum(self._ss * self._hs)   # B_{c} in Section VII-A and VII-C of the ref.
+        b_c = np.sum(self._ss * self._hs)   # B_{c} in Section VII-A and VII-C of the ref. 1.
 
         # Gradient ascent control for alpha (See Section VII-A and VII-C in the ref.)
         self._alpha = max(0., alpha + gamma * (b_c - b))
@@ -456,11 +599,11 @@ class DehghanCachePolicy(Policy):
         """
 
         t = self._ts[i]
-        lambda_ = self._estimate_lambda(i)      # Estimation of lambda_{i} (See Section VII-D in the ref.)
+        lambda_ = self._estimate_lambda(i)      # Estimation of lambda_{i} (See Section VII-D in the ref. 1)
         if self._is_reset:
-            h = 1. - math.exp(-lambda_ * t)     # Eq. (2) in the ref.
+            h = 1. - math.exp(-lambda_ * t)     # Eq. (2) in the ref. 1.
         else:
-            h = 1. - 1. / (1. + lambda_ * t)    # Eq. (1) in the ref.
+            h = 1. - 1. / (1. + lambda_ * t)    # Eq. (1) in the ref. 1.
         return h
 
     def _compute_c_prime(self, x: float) -> float:
@@ -494,11 +637,38 @@ class DehghanCachePolicy(Policy):
         :return: Arrival rate of content i
         """
 
-        if self._lambda_calc_type == 'mu-estimate':
+        if self._arrival_stats_type == 'inter-arrival-time':
             # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
             return 1. / max(self._taus[i], self._epsilon)
         else:
             return self._lambdas[i]
+
+    def _update_arrival_stats(self, env_time, i, r):
+        """Updates member variables about content arrival statistics
+
+        :param env_time: Time in environment
+        :param i: Content ID
+        :param r: Remaining TTL of content i in cache
+        """
+
+        if self._arrival_stats_type == 'inter-arrival-time':
+            tau = self._ts[i] - r
+            self._arrival_nums[i] += 1
+            self._tau_sums[i] += tau
+            if self._arrival_stats_estimate_type == 'moving-average':
+                self._taus[i] = (1. - self._lr_arrival_stats) * self._taus[i] + self._lr_arrival_stats * tau
+            elif self._arrival_stats_estimate_type == 'total-average':
+                self._taus[i] = self._tau_sums[i] / int(self._arrival_nums[i])
+            else:  # for self._arrival_stats_estimate_type == 'unbiased-sampling'
+                self._taus[i] = tau
+        elif self._arrival_stats_type == 'arrival-rate':
+            self._arrival_nums[i] += 1
+            self._total_experience_duration += env_time - self._prev_env_time
+            if self._arrival_stats_estimate_type == 'moving-average':
+                lambda_ = 1. / (env_time - self._prev_env_time)
+                self._lambdas[i] = (1. - self._lr_arrival_stats) * self._lambdas[i] + self._lr_arrival_stats * lambda_
+            elif self._arrival_stats_estimate_type == 'total-average':
+                self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
 
     @property
     def ws(self):
