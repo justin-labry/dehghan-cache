@@ -34,11 +34,13 @@ class DummyCachePolicy(RandomPolicy):
         # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
         self._utility_type = config['utility_type']
 
-        # Fairness parameter of utility function (See the beginning of Section V in the ref.)
+        # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
+        self._utility_input = config['utility_config']['input']
+
+        # Fairness parameter of utility function (See the beginning of Section V in the ref. 1)
         self._beta = config['utility_config']['beta']
 
         self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
-
         import dehghan_cache.utility_functions
         if self._utility_type == 'fifo':
             self._u = dehghan_cache.utility_functions.FifoUtilityFunction(self, self._epsilon)
@@ -51,11 +53,27 @@ class DummyCachePolicy(RandomPolicy):
         # contents
         self._n = config['n'] + 1   # Number of contents
 
-        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w']      # Content weight vector
-        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s']      # Content size vector
+        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w_0']    # Content weight vector
+        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s_0']    # Content size vector
 
-        # Whether if we use arrival rate lambda as weight for each content
-        self._is_lambda_as_w = config['is_lambda_as_w']
+        # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
+        self._c_type = config['c_type']
+
+        self._c_coeff = config['c_coeff']   # Coefficient of cost function for extra storage
+
+        # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used
+        # as it is received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one
+        # received from environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short,
+        # w = lambda * w. Default is 'none'
+        self._w_preprocess_type = config['w_preprocess_type']
+
+        self._epsilon = config['epsilon']   # Small instead-of-zero value for avoiding divide-by-zero error
+
+        # Estimation type of arrival rate: 'moving-average' and 'total-average'
+        self._arrival_rate_estimate_type = config['arrival_rate_estimate_type']
+
+        # Update rate for arrival rate estimate. Effective for 'moving-average' estimate type
+        self._lr_arrival_rate = config['arrival_rate_estimate_config']['lr']
 
         # Duration of experience the agent have after initialization. The term 'experience' includes multiple episodes
         self._total_experience_duration = 0.
@@ -63,9 +81,9 @@ class DummyCachePolicy(RandomPolicy):
         self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
         self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
         self._prev_env_time = 0.                                        # Previous decision making time in environment
-
-        if self._is_lambda_as_w:
-            self._ws = self._ws * 0.    # Set _ws[i] as zero if we use arrival rate as weight
+        if self._w_preprocess_type == 'lambda-as-w' or self._w_preprocess_type == 'lambda-weighted':
+            # Set _ws[i] as zero if we use arrival rate as weight or re-weight ws by arrival rate
+            self._ws = self._ws * 0.
 
         super().__init__(observation_space, action_space, config)
 
@@ -77,16 +95,19 @@ class DummyCachePolicy(RandomPolicy):
         :return: Dictionary of extra metadata about learning
         """
 
-        if self._is_lambda_as_w:
-            observations = sample_batch[SampleBatch.CUR_OBS]
-            for obs in observations:
-                env_time = obs[0]
-                i = int(obs[1])
-                self._arrival_nums[i] += 1
-                self._total_experience_duration += env_time - self._prev_env_time
-                self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
-                if self._is_lambda_as_w:
-                    self._ws[i] = self._lambdas[i]
+        observations = sample_batch[SampleBatch.CUR_OBS]
+        for obs in observations:
+            env_time = obs[0]
+            i = int(obs[1])
+            w = obs[2]
+            self._update_arrival_rate(env_time, i)
+            lambda_ = self._lambdas[i]
+            if self._w_preprocess_type == 'lambda-as-w':
+                self._ws[i] = lambda_
+            elif self._w_preprocess_type == 'lambda-weighted':
+                self._ws[i] = lambda_ * w
+            else:
+                self._ws[i] = w
         return {}
 
     def w(self, i):
@@ -106,6 +127,21 @@ class DummyCachePolicy(RandomPolicy):
         """
 
         return self._ss[i]
+
+    def _update_arrival_rate(self, env_time, i):
+        """Updates member variables about content arrival rate
+
+        :param env_time: Time in environment
+        :param i: Content ID
+        """
+
+        self._arrival_nums[i] += 1
+        self._total_experience_duration += env_time - self._prev_env_time
+        if self._arrival_rate_estimate_type == 'moving-average':
+            lambda_ = 1. / (env_time - self._prev_env_time)
+            self._lambdas[i] = (1. - self._lr_arrival_rate) * self._lambdas[i] + self._lr_arrival_rate * lambda_
+        else:   # When self._arrival_stats_estimate_type == 'total-average':
+            self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
 
     @property
     def ws(self):

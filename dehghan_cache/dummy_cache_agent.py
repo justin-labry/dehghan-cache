@@ -29,35 +29,64 @@ DEFAULT_CONFIG = with_common_config({
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     'utility_type': 'beta-fairness',
 
-    'utility_config': {                 # Configs for utility function object
+    'utility_config': {  # Configs for utility function object
+        # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
+        'input': 'hit-probability',
 
-        # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref.)
+        # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref. 1)
         'beta': 1.
     },
-    'n': 16,                            # Number of contents
-    'w': 1,                             # Weight of each content
-    's': 1,                             # Size of each content
+
+    'n': 16,                        # Number of contents
+    'w_0': 1,                       # Initial weight of each content
+    's_0': 1,                       # Initial size of each content
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',
 
-    'c_coeff': 0.01,            # Coefficient of cost function for extra storage
-    'is_lambda_as_w': True,     # Whether lambda as w
-    'epsilon': 1e-6,            # Small instead-of-zero value used for avoiding divide-by-zero error
+    'c_coeff': 0.01,                # Coefficient of cost function for extra storage
+
+    # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it
+    # is received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received
+    # from environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w.
+    # Default is 'none'
+    'w_preprocess_type': 'none',
+
+    'epsilon': 1e-6,                # Small instead-of-zero value used for avoiding divide-by-zero error
+
+    # Estimation type of arrival rate: 'moving-average' and 'total-average'
+    'arrival_rate_estimate_type': 'moving-average',
+
+    'arrival_rate_estimate_config': {  # Configs for arrival rate estimate
+        'lr': 0.01,  # Update rate for arrival rate estimate. Effective for 'moving-average' estimate type
+    },
 })
 
 
 def validate_config(config: dict):
     config['rollout_fragment_length'] = 1
+    config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
     config['utility_type'] = config['utility_type'].lower()
+    config['utility_config']['input'] = config['utility_config']['input'].lower()
+    config['w_preprocess_type'] = config['w_preprocess_type'].lower()
     config['c_type'] = config['c_type'].lower()
+    config['arrival_rate_estimate_type'] = config['arrival_rate_estimate_type'].lower()
     if config['utility_type'] not in ['fifo', 'lru', 'beta-fairness']:
         logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
         config['utility_type'] = 'beta-fairness'
+    if config['utility_config']['input'] not in ['hit-probability', 'hit-rate']:
+        logger.info('Utility function input is invalid. Setting default one: beta-fairness.')
+        config['utility_config']['input'] = 'hit-probability'
     if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
         logger.info('Cost function type is invalid. Setting default one: linear.')
         config['c_type'] = 'linear'
+    if config['w_preprocess_type'] not in ['none', 'lambda-as-w', 'lambda-weighted']:
+        logger.info('Weight preprocessing type is invalid. Setting default one: none.')
+        config['w_preprocess_type'] = 'none'
+    if config['arrival_rate_estimate_type'] not in ['moving-average', 'total-average']:
+        logger.info('Arrival rate estimate type is invalid. Setting default one: moving-average.')
+        config['arrival_rate_estimate_type'] = 'moving-average'
 
 
 def execution_plan(workers: WorkerSet, config: dict):
