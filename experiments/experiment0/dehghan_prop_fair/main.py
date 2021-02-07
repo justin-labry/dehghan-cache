@@ -1,4 +1,4 @@
-import experiments.experiment1.dehghan_fifo.config_fig_5_mu as conf
+import experiments.experiment0.dehghan_prop_fair.config_fig_7_lambda as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
@@ -14,29 +14,34 @@ def main():
     env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
                   'output': conf.ICARUS_OUTPUT,
                   'ttl_max': conf.TTL_MAX,
-                  'content_max': conf.N,
-                  'cache_size_max': conf.N * conf.CACHE_RATIO}
-    config = {'timesteps_per_iteration': conf.WORKLOAD_N_MEASURED,
+                  'content_max': conf.CONTENT_MAX,
+                  'cache_size_max': conf.CACHE_SIZE_MAX}
+    config = {'timesteps_per_iteration': conf.TIMESTEPS_PER_ITERATION,
               'callbacks': conf.CALLBACKS,
-              # 'callbacks_config': Experiment1Callbacks.DEFAULT_CONFIG,
               'callbacks_config': {'episode_measurement_begin': conf.EPISODE_MEASUREMENT_BEGIN,
                                    'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME},
               'is_reset': conf.IS_RESET,
               'alg_type': conf.ALG_TYPE,
               'utility_type': conf.UTILITY_TYPE,
-              'utility_config': {'beta': conf.UTILITY_BETA},
+              'utility_config': {'input': conf.UTILITY_INPUT,
+                                 'beta': conf.UTILITY_BETA},
               'n': conf.N,
-              'b_initial': conf.N * conf.CACHE_RATIO,
-              't_default': conf.T_DEFAULT,
+              'w_0': conf.W_0,
+              's_0': conf.S_0,
+              'b_0': conf.B_0,
+              't_0': conf.T_0,
               'c_type': conf.C_TYPE,
               'c_coeff': conf.C_COEFF,
               'lr_k': conf.LR_K,
               'lr_gamma': conf.LR_GAMMA,
-              'is_lambda_as_w': conf.IS_LABMDA_AS_W,
+              'w_preprocess_type': conf.W_PREPROCESS_TYPE,
+              'epsilon': conf.EPSILON,
               'is_elastic_b': conf.IS_ELASTIC_B,
               'b_update_interval': conf.B_UPDATE_INTERVAL,
-              'lambda_calc_type': conf.LAMBDA_CALC_TYPE,
-              'lambda_calc_config': {'z': conf.Z},
+              'arrival_stats_type': conf.ARRIVAL_STATS_TYPE,
+              'arrival_stats_config': {'estimate_type': conf.ARRIVAL_STATS_ESTIMATE_TYPE,
+                                       'lr': conf.ARRIVAL_STATS_LR,
+                                       'z': conf.ARRIVAL_STATS_Z},
               'env_config': env_config}
     ray.init()
     register_env("CachingDehghan-v0", env_creator)

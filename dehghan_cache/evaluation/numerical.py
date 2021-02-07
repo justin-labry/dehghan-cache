@@ -38,29 +38,25 @@ def compute_alpha(ws: np.ndarray, ss: np.ndarray, b: int, alpha_0: float = 1., a
 
     if not isinstance(ws, np.ndarray):
         raise TypeError('Parameter ws should be a numpy array of float numbers.')
-
     if not isinstance(ss, np.ndarray):
         raise TypeError('Parameter ss should be a numpy array of float numbers.')
-
     utility_type = utility_type.lower()
-
     if utility_type not in ['fifo', 'lru', 'beta-fairness']:
         logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
         utility_type = 'beta-fairness'
-
     n = len(ws)
-
     if utility_type == 'lru':
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.LruUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], alpha, epsilon)
+                                                     compute_u_prime_inverse_(ws[i], ss[i], alpha * ss[i], epsilon)
                                                       for i in range(0, n)]) - b)
     elif utility_type == 'fifo':
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.FifoUtilityFunction.
-                                                     compute_u_prime_inverse_(ws[i], alpha, epsilon)
+                                                     compute_u_prime_inverse_(ws[i], ss[i], alpha * ss[i], epsilon)
                                                       for i in range(0, n)]) - b)
     else:
         compute_u_prime_inverse = (lambda alpha: sum([ss[i] * uf.BetaFairnessUtilityFunction.
-                                                     compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon)
+                                                     compute_u_prime_inverse_(ws[i], ss[i], alpha * ss[i], epsilon,
+                                                                              beta, ws, ss, n, b, i)
                                                       for i in range(0, n)]) - b)
     if beta == np.inf:
         alpha_ = None
@@ -68,7 +64,6 @@ def compute_alpha(ws: np.ndarray, ss: np.ndarray, b: int, alpha_0: float = 1., a
         # Solves f(alpha) = 0 through a root finding method
         result = optimize.root_scalar(compute_u_prime_inverse, bracket=[alpha_min, alpha_max], x0=alpha_0)
         alpha_ = result.root
-
     return alpha_
 
 
@@ -92,22 +87,17 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
 
     if not isinstance(ws, np.ndarray):
         raise TypeError('Parameter ws should be a numpy array of float numbers.')
-
     if not isinstance(ss, np.ndarray):
         raise TypeError('Parameter ss should be a numpy array of float numbers.')
-
     alg_type = alg_type.lower()
     utility_type = utility_type.lower()
-
     if alg_type not in ['lfu', 'lru', 'fifo', 'proportionally-fair', 'min-potential-delay', 'max-min-fair',
                         'utility-driven']:
         logger.info('Algorithm type is invalid. Setting default one: utility-driven.')
         alg_type = 'utility-driven'
-
     if utility_type not in ['fifo', 'lru', 'beta-fairness']:
         logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
         utility_type = 'beta-fairness'
-
     n = len(ws)
     if alg_type == 'lfu':
         is_ordered = sorted(range(0, n), key=lambda i: ws[i] / ss[i], reverse=True)
@@ -137,14 +127,17 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
         hit_probs = list(map(lambda i: min(1., float(b) / (ss[i] * n)), range(0, n)))
     else:
         if utility_type == 'lru':
-            hit_probs = list(map(lambda i: uf.LruUtilityFunction.compute_u_prime_inverse_(ws[i], alpha, epsilon),
+            hit_probs = list(map(lambda i:
+                                 uf.LruUtilityFunction.compute_u_prime_inverse_(ws[i], ss[i], alpha * ss[i], epsilon),
                                  range(0, n)))
         elif utility_type == 'fifo':
-            hit_probs = list(map(lambda i: uf.FifoUtilityFunction.compute_u_prime_inverse_(ws[i], alpha, epsilon),
+            hit_probs = list(map(lambda i:
+                                 uf.FifoUtilityFunction.compute_u_prime_inverse_(ws[i], ss[i], alpha * ss[i], epsilon),
                                  range(0, n)))
         else:
             hit_probs = list(map(lambda i:
                                  uf.BetaFairnessUtilityFunction.
-                                 compute_u_prime_inverse_(ws, ss, n, b, i, alpha, beta, epsilon), range(0, n)))
+                                 compute_u_prime_inverse_(ws[i], ss[i], alpha * ss[i], epsilon, beta, ws, ss, n, b, i),
+                                 range(0, n)))
     hit_probs = np.clip(np.array(hit_probs), 0., 1.)
     return hit_probs

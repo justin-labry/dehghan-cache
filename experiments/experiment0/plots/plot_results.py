@@ -4,13 +4,14 @@ from dehghan_cache.evaluation.numerical import *
 from matplotlib import pyplot
 
 
-def plot_results(input_file_numerical, input_files_simulation, output_file, labels, is_log_scale=True):
+def plot_results(input_file_numerical, input_files_simulation, output_file, labels, is_log_scale=True, fig_num=0):
     file_numerical = np.load(input_file_numerical)
     files_simulation = [np.load(fn) for fn in input_files_simulation]
     hit_probs = file_numerical['hit_probs']
     hit_probs_utility = file_numerical['hit_probs_utility']
     hit_probs_simulations = [f['hit_probs'] for f in files_simulation]
     xs = range(1, len(hit_probs) + 1)
+    pyplot.figure(fig_num)
     if len(hit_probs_simulations) > 1:
         pyplot.plot(xs, hit_probs_simulations[0], label=labels[1])
         pyplot.plot(xs, hit_probs_simulations[1], label=labels[3])
@@ -28,141 +29,141 @@ def plot_results(input_file_numerical, input_files_simulation, output_file, labe
 
 
 def plot_results_lru_fig_5_mu():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_lru_fig_5.npz')
-    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/lru/' +
+    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/lru/' +
                                'results_lru_fig_5.npz')
-    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/dehghan_lru/' +
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/dehghan_lru/' +
                                'results_dehghan_lru_fig_5_mu.npz')
     output_file = 'results_lru_fig_5_mu.png'
     labels = ['LRU (Numerical)', 'LRU (Simulation)', 'Utility-driven LRU (Numerical)',
               'Utility-driven LRU (Simulation)']
     is_log_scale = True
     plot_results(input_file_numerical, [input_file_simulation_0, input_file_simulation_1], output_file, labels,
-                 is_log_scale)
+                 is_log_scale, 0)
 
 
 def plot_results_lru_fig_5_zipf():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_lru_fig_5.npz')
-    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/lru/' +
+    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/lru/' +
                                'results_lru_fig_5.npz')
-    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/dehghan_lru/' +
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/dehghan_lru/' +
                                'results_dehghan_lru_fig_5_zipf.npz')
     output_file = 'results_lru_fig_5_zipf.png'
     labels = ['LRU (Numerical)', 'LRU (Simulation)', 'Utility-driven LRU (Numerical)',
               'Utility-driven LRU (Simulation)']
     is_log_scale = True
     plot_results(input_file_numerical, [input_file_simulation_0, input_file_simulation_1], output_file, labels,
-                 is_log_scale)
+                 is_log_scale, 1)
 
 
 def plot_results_fifo_fig_5_mu():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_fifo_fig_5.npz')
-    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/fifo/' +
-                               'results_lru_fig_5.npz')
-    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/dehghan_fifo/' +
+    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/fifo/' +
+                               'results_fifo_fig_5.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/dehghan_fifo/' +
                                'results_dehghan_fifo_fig_5_mu.npz')
     output_file = 'results_fifo_fig_5_mu.png'
     labels = ['FIFO (Numerical)', 'FIFO (Simulation)', 'Utility-driven FIFO (Numerical)',
               'Utility-driven FIFO (Simulation)']
     is_log_scale = True
     plot_results(input_file_numerical, [input_file_simulation_0, input_file_simulation_1], output_file, labels,
-                 is_log_scale)
+                 is_log_scale, 2)
 
 
 def plot_results_fifo_fig_5_zipf():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_fifo_fig_5.npz')
-    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/fifo/' +
-                               'results_lru_fig_5.npz')
-    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/dehghan_fifo/' +
+    input_file_simulation_0 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/fifo/' +
+                               'results_fifo_fig_5.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/dehghan_fifo/' +
                                'results_dehghan_fifo_fig_5_zipf.npz')
     output_file = 'results_fifo_fig_5_zipf.png'
     labels = ['FIFO (Numerical)', 'FIFO (Simulation)', 'Utility-driven FIFO (Numerical)',
               'Utility-driven FIFO (Simulation)']
     is_log_scale = True
     plot_results(input_file_numerical, [input_file_simulation_0, input_file_simulation_1], output_file, labels,
-                 is_log_scale)
+                 is_log_scale, 3)
 
 
 def plot_results_prop_fair_fig_5_mu():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/' +
+    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/' +
                              'dehghan_prop_fair/results_dehghan_prop_fair_fig_5_mu.npz')
     output_file = 'results_prop_fair_fig_5_mu.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale, 4)
 
 
 def plot_results_prop_fair_fig_5_zipf():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/' +
+    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/' +
                              'dehghan_prop_fair/results_dehghan_prop_fair_fig_5_zipf.npz')
     output_file = 'results_prop_fair_fig_5_zipf.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale, 5)
 
 
 def plot_results_max_min_fair_fig_5_mu():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_max_min_fair_fig_5.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/' +
+    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/' +
                              'dehghan_max_min_fair/results_dehghan_max_min_fair_fig_5_mu.npz')
     output_file = 'results_max_min_fair_fig_5_mu.png'
     labels = ['Max-min fair (Numerical)', 'Utility-driven max-min fair (Numerical)',
               'Utility-driven max-min-fair (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale, 6)
 
 
 def plot_results_max_min_fair_fig_5_zipf():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_max_min_fair_fig_5.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/' +
+    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/' +
                              'dehghan_max_min_fair/results_dehghan_max_min_fair_fig_5_zipf.npz')
     output_file = 'results_max_min_fair_fig_5_zipf.png'
     labels = ['Max-min fair (Numerical)', 'Utility-driven max-min fair (Numerical)',
               'Utility-driven max-min-fair (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale, 7)
 
 
 def plot_results_prop_fair_fig_7_lambda():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/' +
+    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/' +
                              'dehghan_prop_fair/results_dehghan_prop_fair_fig_7_lambda.npz')
     output_file = 'results_prop_fair_fig_7_lambda.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale, 8)
 
 
 def plot_results_prop_fair_fig_7_zipf():
-    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/numerical/' +
+    input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/numerical/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment1/' +
+    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment0/' +
                              'dehghan_prop_fair/results_dehghan_prop_fair_fig_7_zipf.npz')
     output_file = 'results_prop_fair_fig_7_zipf.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
-    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale)
+    plot_results(input_file_numerical, [input_file_simulation], output_file, labels, is_log_scale, 9)
 
 
 if __name__ == "__main__":
-    # plot_results_lru_fig_5_mu()
-    # plot_results_lru_fig_5_zipf()
-    # plot_results_fifo_fig_5_mu()
-    # plot_results_fifo_fig_5_zipf()
-    # plot_results_prop_fair_fig_5_mu()
-    # plot_results_prop_fair_fig_5_zipf()
-    # plot_results_max_min_fair_fig_5_mu()
-    # plot_results_max_min_fair_fig_5_zipf()
-    # plot_results_prop_fair_fig_7_lambda()
+    plot_results_lru_fig_5_mu()
+    plot_results_lru_fig_5_zipf()
+    plot_results_fifo_fig_5_mu()
+    plot_results_fifo_fig_5_zipf()
+    plot_results_prop_fair_fig_5_mu()
+    plot_results_prop_fair_fig_5_zipf()
+    plot_results_max_min_fair_fig_5_mu()
+    plot_results_max_min_fair_fig_5_zipf()
+    plot_results_prop_fair_fig_7_lambda()
     plot_results_prop_fair_fig_7_zipf()

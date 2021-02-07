@@ -4,7 +4,7 @@ import dehghan_cache.evaluation.numerical as numerical
 import numpy as np
 
 
-def compute_hit_probs(output_file_names, z, ns, bs, alg_type, utility_type, alphas=None, beta=1.):
+def compute_hit_probs(output_file_names, z, ns, bs, alg_type, utility_type, alphas, beta=1.):
     for i in range(0, len(ns)):
         n, b, alpha, output_file_name = ns[i], bs[i], alphas[i], output_file_names[i]
         ws = np.array([1. / (float(i) ** z) for i in range(1, n + 1)])
@@ -58,17 +58,18 @@ def compute_hit_probs_max_min_fair():
     z = 0.8
     ns = [10000]
     bs = [1000]
+    alphas = [np.inf]
     alg_type = 'max-min-fair'
     utility_type = 'beta-fairness'
     beta = np.inf
-    compute_hit_probs(output_file_names, z, ns, bs, alg_type, utility_type, beta=beta)
+    compute_hit_probs(output_file_names, z, ns, bs, alg_type, utility_type, alphas=alphas, beta=beta)
 
 
 def main():
     compute_hit_probs_lru()
-    # compute_hit_probs_fifo()
-    # compute_hit_probs_prop_fair()
-    # compute_hit_probs_max_min_fair()
+    compute_hit_probs_fifo()
+    compute_hit_probs_prop_fair()
+    compute_hit_probs_max_min_fair()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,52 @@
+import experiments.experiment1.lfu.config as conf
+import ray
+
+from dehghan_cache.dummy_cache_agent import DummyCacheAgent
+from icarusgym.envs import *
+from ray.tune.registry import register_env
+
+
+def env_creator(env_config):
+    return gym.make(id='CachingSelf-v0', config=env_config)
+
+
+def main():
+    env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
+                  'output': conf.ICARUS_OUTPUT,
+                  'content_max': conf.CONTENT_MAX}
+    config = {'timesteps_per_iteration': conf.WORKLOAD_N_MEASURED,
+              'callbacks': conf.CALLBACKS,
+              'callbacks_config': {'xi': conf.XI,
+                                   'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
+                                   'use_influxdb_log': conf.USE_INFLUXDB_LOG,
+                                   'influxdb_log_config':
+                                       {'host': conf.INFLUXDB_HOST,
+                                        'port': conf.INFLUXDB_PORT,
+                                        'username': conf.INFLUXDB_USERNAME,
+                                        'password': conf.INFLUXDB_PWD,
+                                        'database': conf.INFLUXDB_DB,
+                                        'virtual_simu_start_time': conf.INFLUXDB_VIRTUAL_SIMU_START_TIME},
+                                   'algorithm': conf.ALG_NAME},
+              'utility_type': conf.UTILITY_TYPE,
+              'utility_config': {'input': conf.UTILITY_INPUT,
+                                 'beta': conf.UTILITY_BETA},
+              'n': conf.N,
+              'w_0': conf.W_0,
+              's_0': conf.S_0,
+              'c_type': conf.C_TYPE,
+              'c_coeff': conf.C_COEFF,
+              'w_preprocess_type': conf.W_PREPROCESS_TYPE,
+              'arrival_rate_estimate_type': conf.ARRIVAL_RATE_ESTIMATE_TYPE,
+              'arrival_rate_estimate_config': {'lr': conf.LR_ARRIVAL_RATE},
+              'env_config': env_config}
+    ray.init()
+    register_env("CachingSelf-v0", env_creator)
+    agent = DummyCacheAgent(config=config, env='CachingSelf-v0')
+    for i in range(conf.NUM_EPISODES):
+        results = agent.train()
+        print(results)
+    agent.stop()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,4 @@
-import experiments.experiment3.lfu.config as conf
+import experiments.experiment1.lfu.config as conf
 import ray
 
 from dehghan_cache.dummy_cache_agent import DummyCacheAgent
@@ -13,26 +13,31 @@ def env_creator(env_config):
 def main():
     env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
                   'output': conf.ICARUS_OUTPUT,
-                  'content_max': conf.N}
+                  'content_max': conf.CONTENT_MAX}
     config = {'timesteps_per_iteration': conf.WORKLOAD_N_MEASURED,
               'callbacks': conf.CALLBACKS,
-              # 'callbacks_config': Experiment3Callbacks.DEFAULT_CONFIG,
-              'callbacks_config': {'xi': 0.,
+              'callbacks_config': {'xi': conf.XI,
                                    'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
-                                   'algorithm': conf.ALGO_NAME,
-                                   'use_influxdb_log': False,
-                                   'influxdb_log_config': {'host': conf.INFLUXDB_HOST,
-                                                           'port': conf.INFLUXDB_PORT,
-                                                           'username': conf.INFLUXDB_USERNAME,
-                                                           'password': conf.INFLUXDB_PASSWORD,
-                                                           'database': conf.INFLUXDB_DATABASE,
-                                                           'virtual_simu_start_time': conf.INFLUXDB_V_SIMU_START_TIME}},
+                                   'use_influxdb_log': conf.USE_INFLUXDB_LOG,
+                                   'influxdb_log_config':
+                                       {'host': conf.INFLUXDB_HOST,
+                                        'port': conf.INFLUXDB_PORT,
+                                        'username': conf.INFLUXDB_USERNAME,
+                                        'password': conf.INFLUXDB_PWD,
+                                        'database': conf.INFLUXDB_DB,
+                                        'virtual_simu_start_time': conf.INFLUXDB_VIRTUAL_SIMU_START_TIME},
+                                   'algorithm': conf.ALG_NAME},
               'utility_type': conf.UTILITY_TYPE,
-              'utility_config': {'beta': conf.UTILITY_BETA},
+              'utility_config': {'input': conf.UTILITY_INPUT,
+                                 'beta': conf.UTILITY_BETA},
               'n': conf.N,
+              'w_0': conf.W_0,
+              's_0': conf.S_0,
               'c_type': conf.C_TYPE,
               'c_coeff': conf.C_COEFF,
-              'is_lambda_as_w': conf.IS_LABMDA_AS_W,
+              'w_preprocess_type': conf.W_PREPROCESS_TYPE,
+              'arrival_rate_estimate_type': conf.ARRIVAL_RATE_ESTIMATE_TYPE,
+              'arrival_rate_estimate_config': {'lr': conf.LR_ARRIVAL_RATE},
               'env_config': env_config}
     ray.init()
     register_env("CachingSelf-v0", env_creator)
