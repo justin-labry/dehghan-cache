@@ -1,7 +1,6 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
 import gym
-import h5py
 import logging
 import numpy as np
 
@@ -97,8 +96,7 @@ class RandomPolicy(Policy):
         :param export_dir: Local writable directory
         """
 
-        with h5py.File(export_dir, 'w') as f:
-            pass
+        pass
 
     @override(Policy)
     def export_checkpoint(self, export_dir: str):
@@ -114,6 +112,52 @@ class RandomPolicy(Policy):
         """Imports policy from local HDF5 file
 
         :param import_file: Local readable file
+        """
+
+        pass
+
+    @override(Policy)
+    def compute_gradients(self, postprocessed_batch):
+        """Computes gradients against a batch of experiences.
+
+        Either this or learn_on_batch() must be implemented by subclasses.
+
+        Returns:
+            grads (list): List of gradient output values
+            info (dict): Extra policy-specific values
+        """
+
+        pass
+
+    @override(Policy)
+    def apply_gradients(self, gradients):
+        """Applies previously computed gradients.
+
+        Either this or learn_on_batch() must be implemented by subclasses.
+        """
+
+        pass
+
+    @override(Policy)
+    def compute_log_likelihoods(self, actions, obs_batch, state_batches=None, prev_action_batch=None,
+                                prev_reward_batch=None):
+        """Computes the log-prob/likelihood for a given action and observation.
+
+        Args:
+            actions (Union[List,np.ndarray]): Batch of actions, for which to
+                retrieve the log-probs/likelihoods (given all other inputs:
+                obs, states, ..).
+            obs_batch (Union[List,np.ndarray]): Batch of observations.
+            state_batches (Optional[list]): List of RNN state input batches,
+                if any.
+            prev_action_batch (Optional[List,np.ndarray]): Batch of previous
+                action values.
+            prev_reward_batch (Optional[List,np.ndarray]): Batch of previous
+                rewards.
+
+        Returns:
+            log-likelihoods (np.ndarray): Batch of log probs/likelihoods, with
+                shape: [BATCH_SIZE].
         """
 
         pass
