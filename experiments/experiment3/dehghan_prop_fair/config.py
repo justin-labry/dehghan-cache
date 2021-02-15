@@ -12,7 +12,6 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
 N_CONTENTS = 1000                       # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
 
 # For non-stationary workload
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'
@@ -101,7 +100,6 @@ CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
-TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED   # Number of timesteps per iteration
 CALLBACKS = Experiment1Callbacks                # Callbacks class for logging custom performance metrics
 
 # Importance weight for cache cost in performance objective compared to utility
@@ -197,9 +195,6 @@ experiment['workload']['n_contents'] = N_CONTENTS   # Number of contents
 
 # Number of sessions during warm-up period of simulation. '0' means there is no warm-up period
 experiment['workload']['n_warmup'] = WORKLOAD_N_WARM_UP
-
-# Number of sessions after warm-up period of simulation. The number should be at least (workload_rate * strategy_t)
-experiment['workload']['n_measured'] = WORKLOAD_N_MEASURED
 
 # Number of sessions after warm-up period of simulation
 # It is calculated from sub-workload rates, durations, and episode length.
