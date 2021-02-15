@@ -97,7 +97,7 @@ C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
 LR_K = 0.001        # TTL update rate for each content
-LR_GAMMA = 10e-8    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
+LR_GAMMA = 1e-7     # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
@@ -105,7 +105,7 @@ LR_GAMMA = 10e-8    # Update rate for Lagrange multiplier (See Section VII in th
 # 'none'
 W_PREPROCESS_TYPE = 'lambda-as-w'
 
-EPSILON = 10e-9     # Small instead-of-zero value used for avoiding divide-by-zero error
+EPSILON = 1e-8      # Small instead-of-zero value used for avoiding divide-by-zero error
 
 # Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
 # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
