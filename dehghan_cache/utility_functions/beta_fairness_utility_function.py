@@ -70,9 +70,10 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
 
         if beta == 1.:
             return w * math.log(x + epsilon)
+        elif beta > 1:
+            return w * epsilon ** (beta - 1.) * (x + epsilon) ** (1. - beta) / (1. - beta)
         else:
-            # return w * self._epsilon ** (beta - 1.) * (x + self._epsilon) ** (1. - beta) / (1. - beta)
-            return w * x ** (1. - beta) / (1. - beta)
+            return w * (x + epsilon) ** (1. - beta) / (1. - beta)
 
     @staticmethod
     def compute_u_prime_inverse_(w: float, s: float, u_prime: float, epsilon: float = 10e-6, beta: float = 1.0,
