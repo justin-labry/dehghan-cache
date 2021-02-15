@@ -1,4 +1,4 @@
-import experiments.experiment1.lfu.config as conf
+import experiments.experiment3.lfu.config as conf
 import ray
 
 from dehghan_cache.dummy_cache_agent import DummyCacheAgent

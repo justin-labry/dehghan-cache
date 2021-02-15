@@ -1,4 +1,4 @@
-import experiments.experiment1.dehghan_prop_fair.config as conf
+import experiments.experiment3.dehghan_prop_fair.config as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
@@ -16,7 +16,7 @@ def main():
                   'ttl_max': conf.TTL_MAX,
                   'content_max': conf.CONTENT_MAX,
                   'cache_size_max': conf.CACHE_SIZE_MAX}
-    config = {'timesteps_per_iteration': conf.TIMESTEPS_PER_ITERATION,
+    config = {'timesteps_per_iteration': conf.WORKLOAD_N_MEASURED,
               'callbacks': conf.CALLBACKS,
               'callbacks_config': {'xi': conf.XI,
                                    'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,

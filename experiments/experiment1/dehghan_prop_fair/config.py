@@ -53,7 +53,7 @@ INFLUXDB_PORT = '8086'                                      # Port address of In
 INFLUXDB_USERNAME = 'default_user'                          # User name of InfluxDB
 INFLUXDB_PWD = 'default_pwd'                                # Password of InfluxDB
 INFLUXDB_DB = 'default_simu_result'                         # Database name for logging
-INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00',   # Virtual simulation start time
+INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation start time
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'

@@ -103,7 +103,7 @@ INFLUXDB_PORT = '8086'                                      # Port address of In
 INFLUXDB_USERNAME = 'default_user'                          # User name of InfluxDB
 INFLUXDB_PWD = 'default_pwd'                                # Password of InfluxDB
 INFLUXDB_DB = 'default_simu_result'                         # Database name for logging
-INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00',   # Virtual simulation start time
+INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation start time
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 UTILITY_TYPE = 'fifo'                                       # Type of utility function
 
@@ -167,8 +167,8 @@ workload_n_measured_per_cycle = 0
 for i in range(len(WORKLOAD_DURATIONS)):
     for j, g in enumerate(SUB_WORKLOAD_GROUPS):
         workload_n_measured_per_cycle += SUB_WORKLOAD_RATES[g][i] * WORKLOAD_DURATIONS[i]
-experiment['workload']['n_measured'] = workload_n_measured_per_cycle * EPISODE_LENGTH
-
+WORKLOAD_N_MEASURED = workload_n_measured_per_cycle * EPISODE_LENGTH
+experiment['workload']['n_measured'] = WORKLOAD_N_MEASURED
 experiment['workload']['sub_workload_groups'] = SUB_WORKLOAD_GROUPS  # Names of sub-workload groups
 
 # ------------------------------------------------------------------------------------
