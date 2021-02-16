@@ -43,6 +43,8 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
         self._influxdb_collector = None
         self._influxdb_collect_cnt = 0
         self._prev_env_time = None
+        self._weights = None
+        self._sizes = None
         self._popularities = None
         self._hits = None
         self._episode_step_cnt = None
@@ -78,6 +80,8 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
                 self._influxdb_collector.connect(influxdb_log_config)
             self._influxdb_collect_cnt = 0
         self._prev_env_time = 0.
+        self._weights = np.ones(shape=(self._policy.n,), dtype=np.float)
+        self._sizes = np.ones(shape=(self._policy.n,), dtype=np.float)
         self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._episode_step_cnt = 0
@@ -101,7 +105,11 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
         last_info = episode.last_info_for()
         env_time = last_obs[0]
         i = int(last_obs[1])
+        w = last_obs[2]
+        s = last_obs[3]
         hit = True if last_obs[5] == 1. else False
+        self._weights[i] = w
+        self._sizes[i] = s
         self._popularities[i] += 1
         self._hits[i] += 1 if hit else 0
 
@@ -115,13 +123,11 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
                  int(self._prev_env_time / self._perf_measure_interval)) >= 1.):
                 hs = np.array([float(self._hits[i]) / float(self._popularities[i]) if self._popularities[i] > 0 else 0.
                                for i in range(0, self._policy.n)])
-                popularity_sum = np.sum(self._popularities)
-                ws = np.array([float(p) / float(popularity_sum) for p in self._popularities])
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
-                obj_value, util_value, cache_cost_value = self._compute_obj_(ws, self._policy.ss, hs, self._policy.n, b,
-                                                                             self._xi, self._c_type, self._c_coeff,
-                                                                             self._epsilon)
+                obj_value, util_value, cache_cost_value = self._compute_obj_(self._policy.ws, self._policy.ss, hs,
+                                                                             self._policy.n, b, self._xi, self._c_type,
+                                                                             self._c_coeff, self._epsilon)
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
@@ -179,13 +185,12 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
 
     def _compute_obj_(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b: float, xi: float = 0.,
                       c_type: str = 'linear', c_coeff: float = 0.01, epsilon: float = 10e-6):
-        ws_ = ws / np.sum(ws)
         if self._utility_type == 'lru':
-            sum_u = sum([uf.LruUtilityFunction.compute_u_(ws_[i], ss[i], hs[i], epsilon) for i in range(0, n)])
+            sum_u = sum([uf.LruUtilityFunction.compute_u_(ws[i], ss[i], hs[i], epsilon) for i in range(0, n)])
         elif self._utility_type == 'fifo':
-            sum_u = sum([uf.FifoUtilityFunction.compute_u_(ws_[i], ss[i], hs[i], epsilon) for i in range(0, n)])
+            sum_u = sum([uf.FifoUtilityFunction.compute_u_(ws[i], ss[i], hs[i], epsilon) for i in range(0, n)])
         else:
-            sum_u = sum([uf.BetaFairnessUtilityFunction.compute_u_(ws_[i], hs[i], self._beta, epsilon)
+            sum_u = sum([uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs[i], self._beta, epsilon)
                          for i in range(0, n)])
         c = compute_c(c_type, c_coeff, b)
         return sum_u - xi * c, sum_u, c
