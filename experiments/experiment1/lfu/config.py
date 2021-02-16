@@ -50,8 +50,8 @@ INFLUXDB_USERNAME = 'default_user'                          # User name of Influ
 INFLUXDB_PWD = 'default_pwd'                                # Password of InfluxDB
 INFLUXDB_DB = 'default_simu_result'                         # Database name for logging
 INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation start time
-ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
-UTILITY_TYPE = 'fifo'                                       # Type of utility function
+ALG_NAME = 'lfu'                                            # Name of algorithm to be logged
+UTILITY_TYPE = 'beta-fairness'                              # Type of utility function
 
 # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
 UTILITY_INPUT = 'hit-probability'
