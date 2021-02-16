@@ -141,7 +141,7 @@ LR_GAMMA = 1e-7     # Update rate for Lagrange multiplier (See Section VII in th
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
 # environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w. Default is
 # 'none'
-W_PREPROCESS_TYPE = 'lambda-as-w'
+W_PREPROCESS_TYPE = 'none'
 
 EPSILON = 1e-8      # Small instead-of-zero value used for avoiding divide-by-zero error
 

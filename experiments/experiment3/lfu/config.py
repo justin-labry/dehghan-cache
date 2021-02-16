@@ -124,7 +124,7 @@ C_COEFF = 0.01  # Coefficient of cost function for extra storage
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
 # environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w. Default is
 # 'none'
-W_PREPROCESS_TYPE = 'lambda-as-w'
+W_PREPROCESS_TYPE = 'none'
 
 # Estimation type of arrival rate: 'moving-average' and 'total-average'
 ARRIVAL_RATE_ESTIMATE_TYPE = 'total-average'
