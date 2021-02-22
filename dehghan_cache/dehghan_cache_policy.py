@@ -139,6 +139,7 @@ class DehghanCachePolicy(Policy):
             'primal-dual': lambda: self._learn_alpha(),
         }
         self._ws[0] = self._ss[0] = self._hs[0] = self._rs[0] = self._ts[0] = self._ks[0] = 0.
+        self._wsum = np.sum(self._ws)
         super().__init__(observation_space, action_space, config)
 
     @override(Policy)
@@ -188,6 +189,7 @@ class DehghanCachePolicy(Policy):
             else:
                 self._ws[i] = w
             self._ss[i] = s
+            self._wsum = np.sum(self._ws)
             t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
             self._prev_env_time = env_time
             actions.append((np.array(t, dtype=np.float), np.array(self._b, dtype=np.uint32)))
@@ -689,3 +691,7 @@ class DehghanCachePolicy(Policy):
     @property
     def utility_function(self):
         return self._u
+
+    @property
+    def wsum(self):
+        return self._wsum

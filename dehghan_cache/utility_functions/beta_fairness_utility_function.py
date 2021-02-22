@@ -36,7 +36,6 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
     def compute_u(self, i: int, x: float) -> float:
         w = self._policy.w(i)
         beta = self._beta
-
         if beta == 1.:
             return w * math.log(x + self._epsilon)
         else:
@@ -51,7 +50,8 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, u_prime: float, **kwargs) -> float:
-        w = self._policy.w(i)
+        # w = self._policy.w(i)
+        w = self._policy.w(i) / self._policy.wsum
         s = self._policy.s(i)
         return self.compute_u_prime_inverse_(w, s, u_prime, self._epsilon, self._beta, self._policy.ws, self._policy.ss,
                                              self._policy.n, self._policy.b, i)
@@ -97,7 +97,6 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
 
         u_prime = max(u_prime, epsilon)
         b = float(b)
-
         if beta == 0:   # See Section V-A in the ref.
             us_prime_inverse = np.zeros(n)
             is_ordered = sorted(range(1, n), key=lambda i_: ws[i_] / ss[i_], reverse=True)
