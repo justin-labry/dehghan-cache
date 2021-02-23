@@ -45,6 +45,8 @@ class FifoUtilityFunction(BaseUtilityFunction):
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, u_prime: float) -> float:
         w = self._policy.w(i)
+        if self._policy.w_norm > 0:
+            w = w / self._policy.w_sum * self._policy.w_norm
         s = self._policy.s(i)
         return self.compute_u_prime_inverse_(w, s, u_prime, self._epsilon)
 

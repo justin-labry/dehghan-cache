@@ -44,7 +44,13 @@ DEFAULT_CONFIG = with_common_config({
         'input': 'hit-probability',
 
         # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref. 1)
-        'beta': 1.
+        'beta': 1.,
+
+        # Value for normalizing weights when calculating the inverse of derivative of utility function. A proper weight
+        # normalization improves the convergence speed of online stochastic gradient control. If this value is set as
+        # 10, the weights are normalized so that the sum of weights becomes 10 in calculating the inverse of derivative
+        # of utility function. 0 means 'no-normalization'.
+        'w_norm': 0.
     },
 
     'n': 16,                        # Number of contents
@@ -114,6 +120,9 @@ def validate_config(config: dict):
     if config['utility_config']['input'] not in ['hit-probability', 'hit-rate']:
         logger.info('Utility function input is invalid. Setting default one: beta-fairness.')
         config['utility_config']['input'] = 'hit-probability'
+    if config['utility_config']['w_norm'] < 0:
+        logger.info('Weight normalization value is invalid. Setting default one: 0.')
+        config['utility_config']['w_norm'] = 0.
     if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
         logger.info('Cost function type is invalid. Setting default one: linear.')
         config['c_type'] = 'linear'

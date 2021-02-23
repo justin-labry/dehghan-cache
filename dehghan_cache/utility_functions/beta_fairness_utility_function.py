@@ -46,12 +46,13 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         w = self._policy.w(i)
         beta = self._beta
         epsilon = self._epsilon
-        return self.compute_u_(w, x, beta, epsilon)
+        return self.compute_u_prime_(w, x, beta, epsilon)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime_inverse(self, i: int, u_prime: float, **kwargs) -> float:
-        # w = self._policy.w(i)
-        w = self._policy.w(i) / self._policy.wsum
+        w = self._policy.w(i)
+        if self._policy.w_norm > 0:
+            w = w / self._policy.w_sum * self._policy.w_norm
         s = self._policy.s(i)
         return self.compute_u_prime_inverse_(w, s, u_prime, self._epsilon, self._beta, self._policy.ws, self._policy.ss,
                                              self._policy.n, self._policy.b, i)
@@ -76,7 +77,21 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
             return w * (x + epsilon) ** (1. - beta) / (1. - beta)
 
     @staticmethod
-    def compute_u_prime_inverse_(w: float, s: float, u_prime: float, epsilon: float = 10e-6, beta: float = 1.0,
+    def compute_u_prime_(w: float, x: float, beta: float, epsilon: float) -> float:
+        """Computes derivative of utility function for given content weight w, its performance value x and other
+        parameters. The utility function is defined at the beginning of Section V in the ref.
+
+        :param w: Weight of content
+        :param x: Performance value of content
+        :param beta: Fairness parameter of utility function (See the beginning of Section V in the ref.)
+        :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
+        :return: Utility for given w, x, beta and epsilon
+        """
+
+        return w / (x + epsilon) ** beta
+
+    @staticmethod
+    def compute_u_prime_inverse_(w: float, s: float, u_prime: float, epsilon: float = 1e-6, beta: float = 1.0,
                                  ws: np.ndarray = None, ss: np.ndarray = None, n: int = None, b: int = None,
                                  i: int = None) -> float:
         """Computes inverse of derivative of utility function for given content weight w, size s, its performance value
