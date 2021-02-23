@@ -1,3 +1,5 @@
+# Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
+
 import experiments.experiment1.lfu.config as conf
 import ray
 

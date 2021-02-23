@@ -1,3 +1,5 @@
+# Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
+
 import experiments.experiment0.dehghan_lru.config_fig_5_mu as conf
 import ray
 
@@ -24,7 +26,8 @@ def main():
               'alg_type': conf.ALG_TYPE,
               'utility_type': conf.UTILITY_TYPE,
               'utility_config': {'input': conf.UTILITY_INPUT,
-                                 'beta': conf.UTILITY_BETA},
+                                 'beta': conf.UTILITY_BETA,
+                                 'w_norm': conf.UTILITY_W_NORM},
               'n': conf.N,
               'w_0': conf.W_0,
               's_0': conf.S_0,

@@ -1,14 +1,17 @@
+# Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
+
 from collections import deque
 from experiments.experiment1.experiment1_callbacks import Experiment1Callbacks
 from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 1    # Number of episodes to evaluate
+# NUM_EPISODES = 1    # Number of episodes to evaluate
+NUM_EPISODES = 5    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 1000                       # Number of contents
+N_CONTENTS = 1000                        # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 
 # For non-stationary workload
@@ -72,7 +75,8 @@ for i, g in enumerate(SUB_WORKLOAD_GROUPS):
 # Episode_length has two different meanings as follows:
 # Stationary case: the number of ttl and cache_size decisions in an episode
 # Non-stationary case: the number of repeats of a set of patterns in an episode
-EPISODE_LENGTH = 50
+# EPISODE_LENGTH = 50
+EPISODE_LENGTH = 10
 
 CACHE_RATIO = 0.1   # Ratio of cache per number of contents
 

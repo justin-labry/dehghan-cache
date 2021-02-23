@@ -1,3 +1,5 @@
+# Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
+
 from collections import deque
 from experiments.experiment0.experiment0_callbacks import Experiment0Callbacks
 from icarus.util import Tree
