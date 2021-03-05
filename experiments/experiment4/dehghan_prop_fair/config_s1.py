@@ -103,10 +103,10 @@ CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
-# CALLBACKS = Experiment1Callbacks                            # Callbacks class for logging custom performance metrics
-CALLBACKS = Experiment0Callbacks                            # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 1                               # Episode number to begin performance measurement
-RESULT_OUTPUT_FILE_NAME = 'dehghan_prop_fair_config_s1'     # Result output file name of callbacks
+# CALLBACKS = Experiment1Callbacks                    # Callbacks class for logging custom performance metrics
+CALLBACKS = Experiment0Callbacks                    # Callbacks class for logging custom performance metrics
+EPISODE_MEASUREMENT_BEGIN = 1                       # Episode number to begin performance measurement
+RESULT_OUTPUT_FILE_NAME = 'prop_fair_config_s1'     # Result output file name of callbacks
 
 # Importance weight for cache cost in performance objective compared to utility
 # XI = 0.
