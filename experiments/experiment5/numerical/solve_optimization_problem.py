@@ -1,0 +1,43 @@
+# Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
+
+from dehghan_cache.evaluation.numerical import *
+
+
+def solve_optimization_problem(ws, ss, b, utility_type, beta=1., w_norm=0., epsilon=1e-6, alpha_0=1., alpha_min=0.,
+                               alpha_max=1e3) -> tuple:
+    ws_ = ws if w_norm <= 0. else ws / np.sum(ws) * w_norm
+    alpha = compute_alpha(ws_, ss, b, alpha_0=alpha_0, alpha_min=alpha_min, alpha_max=alpha_max,
+                          utility_type='beta-fairness', beta=beta)
+    alg_type = 'max-min-fair' if beta == np.inf else 'utility_driven'
+    hs = compute_hit_probs(ws_, ss, b, alg_type=alg_type, utility_type=utility_type, alpha=alpha, beta=beta)
+    utility = sum([uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs[i], beta, epsilon) for i in range(0, len(ws))])
+    return alpha, utility
+
+
+def solve_problem_config_s1(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_max=10e6):
+    n_0 = 50
+    n_1 = 50
+    z_1 = 0.8
+    z_0 = 0.8
+    lambdas_0 = np.array([1. / (float(i) ** z_0) for i in range(1, n_0 + 1)])
+    lambdas_1 = np.array([1. / (float(i) ** z_1) for i in range(1, n_1 + 1)])
+    lambdas_0 = lambdas_0 / np.sum(lambdas_0) * 2000.
+    lambdas_1 = lambdas_1 / np.sum(lambdas_1) * 200.
+    lambdas = np.concatenate((np.array([0.]), lambdas_0, lambdas_1))
+    ws = lambdas
+    ss_0 = np.array([1. for i in range(1, n_0 + 1)])
+    ss_1 = np.array([1. for i in range(1, n_1 + 1)])
+    ss = np.concatenate((np.array([0.]), ss_0, ss_1))
+    b = 10
+    utility_type = 'beta-fairness'
+    epsilon = 1e-6
+    alpha, utility = solve_optimization_problem(ws, ss, b, utility_type, beta=beta, w_norm=w_norm, epsilon=epsilon,
+                                                alpha_0=alpha_0, alpha_min=alpha_min, alpha_max=alpha_max)
+    print('Utility function: {} / beta: {} / alpha: {} / utility: {}'.format(utility_type, beta, alpha, utility))
+
+
+if __name__ == "__main__":
+    solve_problem_config_s1(beta=0.)
+    solve_problem_config_s1(beta=1.)
+    solve_problem_config_s1(beta=2.)
+    solve_problem_config_s1(beta=10., w_norm=1e-6, alpha_max=1e9)
