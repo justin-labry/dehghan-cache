@@ -54,7 +54,9 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
         self._beta = None
         self._c_type = None
         self._c_coeff = None
+        self._w_preprocess_type = None
         self._epsilon = None
+        self._obj_list = []
 
     def __del__(self):
         """Destructor of MainExperimentCallbacks object
@@ -91,6 +93,7 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
         self._beta = self._policy.config['utility_config']['beta']
         self._c_type = self._policy.config['c_type']
         self._c_coeff = self._policy.config['c_coeff']
+        self._w_preprocess_type = self._policy.config['w_preprocess_type']
         self._epsilon = self._policy.config['epsilon']
         episode.user_data['obj_value'] = []
         episode.user_data['util_value'] = []
@@ -125,9 +128,18 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
                                for i in range(0, self._policy.n)])
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
-                obj_value, util_value, cache_cost_value = self._compute_obj_(self._policy.ws, self._policy.ss, hs,
-                                                                             self._policy.n, b, self._xi, self._c_type,
-                                                                             self._c_coeff, self._epsilon)
+                lambdas = np.array([self._popularities[i] / self._perf_measure_interval
+                                    for i in range(0, self._policy.n)])
+                # lambdas = np.array([float(self._popularities[i]) / env_time for i in range(0, self._policy.n)])
+                if self._w_preprocess_type == 'lambda-as-w':
+                    ws = lambdas
+                elif self._w_preprocess_type == 'lambda-weighted':
+                    ws = np.array([lambdas[i] * self._weights[i] for i in range(0, self._policy.n)])
+                else:
+                    ws = self._weights
+                obj_value, util_value, cache_cost_value = self._compute_obj_(ws, self._policy.ss, hs, self._policy.n, b,
+                                                                             self._xi, self._c_type, self._c_coeff,
+                                                                             self._epsilon)
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
@@ -157,8 +169,7 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
                 self._popularities = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n, ), dtype=np.int)
                 self._episode_step_cnt += 1
-                self._prev_env_time = env_time
-        # self._prev_env_time = env_time
+        self._prev_env_time = env_time
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
@@ -182,6 +193,16 @@ class Experiment1Callbacks(DehghanCacheCallbacks):
         episode.custom_metrics['episode_avg_hit_prob'] = avg_hit_prob_mean
         if self._use_influxdb_log:
             self._influxdb_collector.write_points()
+        self._obj_list.append(obj_value_mean)
+        obj_mean = sum(self._obj_list) / float(len(self._obj_list))
+        obj_max = max(self._obj_list)
+        obj_min = min(self._obj_list)
+        import statistics
+        obj_std = statistics.stdev(self._obj_list) if len(self._obj_list) >= 2 else 0
+        logger.info('obj mean: {} / obj max: {} / obj min: {} / obj std: {}'.
+                    format(obj_mean, obj_max, obj_min, obj_std))
+        if self._policy.__class__.__name__ == 'DehghanCachePolicy':
+            logger.info('alpha: {}'.format(self._policy._alpha))
 
     def _compute_obj_(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b: float, xi: float = 0.,
                       c_type: str = 'linear', c_coeff: float = 0.01, epsilon: float = 10e-6):
