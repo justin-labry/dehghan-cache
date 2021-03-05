@@ -58,3 +58,4 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
                                   if self._request_nums[i] > 0 else 0. for i in range(1, self._policy.n)])
             np.savez(self._result_output_file_name, is_=is_, hit_probs=hit_probs)
         self._episode_seq_num += 1
+        logger.info('alpha: {}'.format((self._policy._alpha)))
