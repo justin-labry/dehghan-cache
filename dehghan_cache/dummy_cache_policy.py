@@ -69,18 +69,36 @@ class DummyCachePolicy(RandomPolicy):
 
         self._epsilon = config['epsilon']   # Small instead-of-zero value for avoiding divide-by-zero error
 
-        # Estimation type of arrival rate: 'moving-average' and 'total-average'
-        self._arrival_rate_estimate_type = config['arrival_rate_estimate_type']
+        # Type of arrival rate (lambda) statistics: 'inter-arrival-time', 'arrival-rate', and 'zipf'.
+        # 'inter-arrival time' means that lambda is indirectly estimated by estimating the average of inter-arrival
+        # time. 'arrival-rate' means that lambda is directly  estimated by dividing the number of arrivals by time.
+        # 'zipf' means that lambda follows Zipf distribution with 1 / i^{z} where i is content ID and z is skewness
+        # parameter. Default is 'inter-arrival-time'
+        self._arrival_stats_type = config['arrival_stats_type']
 
-        # Update rate for arrival rate estimate. Effective for 'moving-average' estimate type
-        self._lr_arrival_rate = config['arrival_rate_estimate_config']['lr']
+        self._arrival_stats_estimate_type = config['arrival_stats_config']['estimate_type']
+        self._lr_arrival_stats = config['arrival_stats_config']['lr']
+        self._z = config['arrival_stats_config']['z']
 
         # Duration of experience the agent have after initialization. The term 'experience' includes multiple episodes
         self._total_experience_duration = 0.
 
-        self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
-        self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
-        self._prev_env_time = 0.                                        # Previous decision making time in environment
+        self._prev_env_time = 0.                                # Previous decision making time in environment
+        self._last_arrival_times = np.array([0.] * self._n)     # Last arrival time vector
+        if self._arrival_stats_type == 'arrival-rate':
+            # Duration of experience the agent have after initialization. The term 'experience' includes multiple
+            # episodes
+            self._total_experience_duration = 0.
+
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
+            self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
+        elif self._arrival_stats_type == 'zipf':
+            self._lambdas = np.array([0.] + [1. / (float(i) ** self._z) for i in range(1, self._n)])
+            self._lambdas = self._lambdas / np.sum(self._lambdas)
+        else:
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
+            self._taus = np.zeros(shape=(self._n,), dtype=np.float)         # Mean inter-arrival time vector
+            self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)     # Inter-arrival time sum vector
         if self._w_preprocess_type == 'lambda-as-w' or self._w_preprocess_type == 'lambda-weighted':
             # Set _ws[i] as zero if we use arrival rate as weight or re-weight ws by arrival rate
             self._ws = self._ws * 0.
@@ -101,13 +119,14 @@ class DummyCachePolicy(RandomPolicy):
             i = int(obs[1])
             w = obs[2]
             self._update_arrival_rate(env_time, i)
-            lambda_ = self._lambdas[i]
+            lambda_ = self._estimate_lambda(i)
             if self._w_preprocess_type == 'lambda-as-w':
                 self._ws[i] = lambda_
             elif self._w_preprocess_type == 'lambda-weighted':
                 self._ws[i] = lambda_ * w
             else:
                 self._ws[i] = w
+            self._prev_env_time = env_time
         return {}
 
     def w(self, i):
@@ -128,6 +147,19 @@ class DummyCachePolicy(RandomPolicy):
 
         return self._ss[i]
 
+    def _estimate_lambda(self, i: int) -> float:
+        """Estimates arrival rate of content i based on _taus[i] or _lambdas[i]
+
+        :param i: Content ID
+        :return: Arrival rate of content i
+        """
+
+        if self._arrival_stats_type == 'inter-arrival-time':
+            # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
+            return 1. / max(self._taus[i], self._epsilon)
+        else:
+            return self._lambdas[i]
+
     def _update_arrival_rate(self, env_time, i):
         """Updates member variables about content arrival rate
 
@@ -135,13 +167,22 @@ class DummyCachePolicy(RandomPolicy):
         :param i: Content ID
         """
 
-        self._arrival_nums[i] += 1
-        self._total_experience_duration += env_time - self._prev_env_time
-        if self._arrival_rate_estimate_type == 'moving-average':
-            lambda_ = 1. / (env_time - self._prev_env_time)
-            self._lambdas[i] = (1. - self._lr_arrival_rate) * self._lambdas[i] + self._lr_arrival_rate * lambda_
-        else:   # When self._arrival_stats_estimate_type == 'total-average':
+        if env_time < self._prev_env_time:
+            self._prev_env_time = 0.
+            self._last_arrival_times = np.array([0.] * self._n)
+        if self._arrival_stats_type == 'inter-arrival-time':
+            tau = env_time - self._last_arrival_times[i] if env_time > self._last_arrival_times[i] else self._epsilon
+            self._arrival_nums[i] += 1
+            self._tau_sums[i] += tau
+            if self._arrival_stats_estimate_type == 'moving-average':
+                self._taus[i] = (1. - self._lr_arrival_stats) * self._taus[i] + self._lr_arrival_stats * tau
+            else:
+                self._taus[i] = self._tau_sums[i] / float(self._arrival_nums[i])
+        else:
+            self._arrival_nums[i] += 1
+            self._total_experience_duration += env_time - self._prev_env_time
             self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
+        self._last_arrival_times[i] = env_time
 
     @property
     def ws(self):

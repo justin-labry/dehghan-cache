@@ -115,7 +115,8 @@ class DehghanCachePolicy(Policy):
         # Lagrange multiplier (See Section IV in the ref. 1). It is same as eta in Eq. (5) in Section IV in the ref. 2
         self._alpha = 0.
 
-        self._prev_env_time = 0.    # Previous decision making time in environment
+        self._prev_env_time = 0.                                # Previous decision making time in environment
+        self._last_arrival_times = np.array([0.] * self._n)     # Last arrival time vector
         if self._arrival_stats_type == 'arrival-rate':
             # Duration of experience the agent have after initialization. The term 'experience' includes multiple
             # episodes
@@ -659,24 +660,30 @@ class DehghanCachePolicy(Policy):
         :param r: Remaining TTL of content i in cache
         """
 
+        if env_time < self._prev_env_time:
+            self._prev_env_time = 0.
+            self._last_arrival_times = np.array([0.] * self._n)
         if self._arrival_stats_type == 'inter-arrival-time':
-            tau = self._ts[i] - r
+            tau = self._ts[i] - r if r >= 0 else -r
             self._arrival_nums[i] += 1
             self._tau_sums[i] += tau
             if self._arrival_stats_estimate_type == 'moving-average':
                 self._taus[i] = (1. - self._lr_arrival_stats) * self._taus[i] + self._lr_arrival_stats * tau
             elif self._arrival_stats_estimate_type == 'total-average':
-                self._taus[i] = self._tau_sums[i] / int(self._arrival_nums[i])
+                self._taus[i] = self._tau_sums[i] / float(self._arrival_nums[i])
             else:  # for self._arrival_stats_estimate_type == 'unbiased-sampling'
                 self._taus[i] = tau
         elif self._arrival_stats_type == 'arrival-rate':
             self._arrival_nums[i] += 1
             self._total_experience_duration += env_time - self._prev_env_time
             if self._arrival_stats_estimate_type == 'moving-average':
-                lambda_ = 1. / (env_time - self._prev_env_time)
+                inter_arrival_time = (env_time - self._last_arrival_times[i] if env_time > self._last_arrival_times[i]
+                                      else self._epsilon)
+                lambda_ = 1. / inter_arrival_time
                 self._lambdas[i] = (1. - self._lr_arrival_stats) * self._lambdas[i] + self._lr_arrival_stats * lambda_
             elif self._arrival_stats_estimate_type == 'total-average':
                 self._lambdas[i] = float(self._arrival_nums[i]) / self._total_experience_duration
+        self._last_arrival_times[i] = env_time
 
     @property
     def ws(self):
