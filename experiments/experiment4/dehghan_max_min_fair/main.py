@@ -1,6 +1,6 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-import experiments.experiment4.dehghan_max_min_fair.config_s1 as conf
+import experiments.experiment4.dehghan_max_min_fair.config_s2_reset_inf_beta as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent

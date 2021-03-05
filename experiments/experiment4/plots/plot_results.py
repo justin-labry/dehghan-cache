@@ -20,46 +20,70 @@ def plot_results(input_files, output_file, labels, is_log_scale=True, fig_num=0)
 
 def plot_results_prop_fair_config_s1():
     input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/numerical/' +
-                            'numerical_prop_fair_config_s1.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
-                             'dehghan_prop_fair/dehghan_prop_fair_config_s1.npz')
+                            'prop_fair_config_s1.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_prop_fair/prop_fair_config_s1.npz')
+    input_file_simulation_2 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_prop_fair/prop_fair_config_s1_reset.npz')
     output_file = 'results_prop_fair_config_s1.png'
-    labels = ['Numerical', 'Simulation']
+    labels = ['Numerical', 'Simulation (Non-reset Mode)', 'Simulation (Reset Mode)']
     is_log_scale = False
-    plot_results([input_file_numerical, input_file_simulation], output_file, labels, is_log_scale, 0)
+    plot_results([input_file_numerical, input_file_simulation_1, input_file_simulation_2], output_file, labels,
+                 is_log_scale, 0)
 
 
 def plot_results_prop_fair_config_s2():
     input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/numerical/' +
-                            'numerical_prop_fair_config_s2.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
-                             'dehghan_prop_fair/dehghan_prop_fair_config_s2.npz')
+                            'prop_fair_config_s2.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_prop_fair/prop_fair_config_s2.npz')
+    input_file_simulation_2 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_prop_fair/prop_fair_config_s2_reset.npz')
     output_file = 'results_prop_fair_config_s2.png'
-    labels = ['Numerical', 'Simulation']
+    labels = ['Numerical', 'Simulation (Non-reset Mode)', 'Simulation (Reset Mode)']
     is_log_scale = False
-    plot_results([input_file_numerical, input_file_simulation], output_file, labels, is_log_scale, 1)
+    plot_results([input_file_numerical, input_file_simulation_1, input_file_simulation_2], output_file, labels,
+                 is_log_scale, 1)
 
 
 def plot_results_max_min_fair_config_s1():
     input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/numerical/' +
-                            'numerical_max_min_fair_config_s1.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
-                             'dehghan_max_min_fair/dehghan_max_min_fair_config_s1.npz')
+                            'max_min_fair_config_s1.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s1.npz')
+    input_file_simulation_2 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s1_inf_beta.npz')
+    input_file_simulation_3 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s1_reset.npz')
+    input_file_simulation_4 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s1_reset_inf_beta.npz')
+
     output_file = 'results_max_min_fair_config_s1.png'
-    labels = ['Numerical', 'Simulation']
+    labels = ['Numerical', 'Simulation (Beta = 10 / Non-reset mode)', 'Simulation (Beta = infinity / Non-reset mode)',
+              'Simulation (Beta = 10 / Reset mode)', 'Simulation (Beta = infinity / Reset mode)']
     is_log_scale = False
-    plot_results([input_file_numerical, input_file_simulation], output_file, labels, is_log_scale, 2)
+    plot_results([input_file_numerical, input_file_simulation_1, input_file_simulation_2, input_file_simulation_3,
+                  input_file_simulation_4], output_file, labels, is_log_scale, 2)
 
 
 def plot_results_max_min_fair_config_s2():
     input_file_numerical = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/numerical/' +
-                            'numerical_max_min_fair_config_s2.npz')
-    input_file_simulation = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
-                             'dehghan_max_min_fair/dehghan_max_min_fair_config_s2.npz')
+                            'max_min_fair_config_s2.npz')
+    input_file_simulation_1 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s2.npz')
+    input_file_simulation_2 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s2_inf_beta.npz')
+    input_file_simulation_3 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s2_reset.npz')
+    input_file_simulation_4 = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment4/' +
+                               'dehghan_max_min_fair/max_min_fair_config_s2_reset_inf_beta.npz')
+
     output_file = 'results_max_min_fair_config_s2.png'
-    labels = ['Numerical', 'Simulation']
+    labels = ['Numerical', 'Simulation (Beta = 10 / Non-reset mode)', 'Simulation (Beta = infinity / Non-reset mode)',
+              'Simulation (Beta = 10 / Reset mode)', 'Simulation (Beta = infinity / Reset mode)']
     is_log_scale = False
-    plot_results([input_file_numerical, input_file_simulation], output_file, labels, is_log_scale, 3)
+    plot_results([input_file_numerical, input_file_simulation_1, input_file_simulation_2, input_file_simulation_3,
+                  input_file_simulation_4], output_file, labels, is_log_scale, 3)
 
 
 if __name__ == "__main__":

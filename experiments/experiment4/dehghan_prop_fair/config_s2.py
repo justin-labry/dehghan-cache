@@ -91,7 +91,7 @@ TAU = 1.
 
 DEFAULT_WEIGHT = 1.     # Default weight of content
 DEFAULT_SIZE = 1.       # Default size of content
-IS_RESET = False         # Whether the cache policy is reset or non-reset
+IS_RESET = False        # Whether the cache policy is reset or non-reset
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
@@ -103,10 +103,10 @@ CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
-# CALLBACKS = Experiment1Callbacks                            # Callbacks class for logging custom performance metrics
-CALLBACKS = Experiment0Callbacks                            # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 1                               # Episode number to begin performance measurement
-RESULT_OUTPUT_FILE_NAME = 'dehghan_prop_fair_config_s2'     # Result output file name of callbacks
+# CALLBACKS = Experiment1Callbacks                    # Callbacks class for logging custom performance metrics
+CALLBACKS = Experiment0Callbacks                    # Callbacks class for logging custom performance metrics
+EPISODE_MEASUREMENT_BEGIN = 1                       # Episode number to begin performance measurement
+RESULT_OUTPUT_FILE_NAME = 'prop_fair_config_s2'     # Result output file name of callbacks
 
 # Importance weight for cache cost in performance objective compared to utility
 # XI = 0.
