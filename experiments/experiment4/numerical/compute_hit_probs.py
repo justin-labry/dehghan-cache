@@ -6,7 +6,7 @@ import numpy as np
 
 def compute_hs_prop_fair_config_s1():
     n = 100
-    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1.py
+    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1_beta_0.py
     ss = np.ones(shape=(n,), dtype=np.int)
     ws = ws / np.sum(ws)
     b = 10
@@ -15,7 +15,7 @@ def compute_hs_prop_fair_config_s1():
     hit_probs = numerical.compute_hit_probs(ws, ss, b, alg_type='utility-driven', utility_type='beta-fairness',
                                             alpha=alpha, beta=beta)
     is_ = range(1, n + 1)
-    output_file_name = 'numerical_prop_fair_config_s1'
+    output_file_name = 'prop_fair_config_s1'
     np.savez(output_file_name, is_=is_, hit_probs=hit_probs)
 
 
@@ -30,13 +30,13 @@ def compute_hs_prop_fair_config_s2():
     hit_probs = numerical.compute_hit_probs(ws, ss, b, alg_type='utility-driven', utility_type='beta-fairness',
                                             alpha=alpha, beta=beta)
     is_ = range(1, n + 1)
-    output_file_name = 'numerical_prop_fair_config_s2'
+    output_file_name = 'prop_fair_config_s2'
     np.savez(output_file_name, is_=is_, hit_probs=hit_probs)
 
 
 def compute_hs_max_min_fair_config_s1():
     n = 100
-    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1.py
+    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1_beta_0.py
     ss = np.ones(shape=(n,), dtype=np.int)
     ws = ws / np.sum(ws)
     b = 10
@@ -45,7 +45,7 @@ def compute_hs_max_min_fair_config_s1():
     hit_probs = numerical.compute_hit_probs(ws, ss, b, alg_type='utility-driven', utility_type='beta-fairness',
                                             alpha=alpha, beta=beta)
     is_ = range(1, n + 1)
-    output_file_name = 'numerical_max_min_fair_config_s1'
+    output_file_name = 'max_min_fair_config_s1'
     np.savez(output_file_name, is_=is_, hit_probs=hit_probs)
 
 
@@ -60,7 +60,7 @@ def compute_hs_max_min_fair_config_s2():
     hit_probs = numerical.compute_hit_probs(ws, ss, b, alg_type='utility-driven', utility_type='beta-fairness',
                                             alpha=alpha, beta=beta)
     is_ = range(1, n + 1)
-    output_file_name = 'numerical_max_min_fair_config_s2'
+    output_file_name = 'max_min_fair_config_s2'
     np.savez(output_file_name, is_=is_, hit_probs=hit_probs)
 
 
