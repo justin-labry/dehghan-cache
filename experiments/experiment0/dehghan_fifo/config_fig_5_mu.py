@@ -16,7 +16,7 @@ N_CONTENTS = 10000                      # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
-ALPHA = 1.                              # Alpha parameter
+ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
 RATE = 1.                               # Rate parameter
 CACHE_RATIO = 0.1                       # Ratio of cache per number of contents
@@ -90,7 +90,7 @@ ARRIVAL_STATS_TYPE = 'inter-arrival-time'
 
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased sampling'. 'unbiased sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
-# ref. 1. Note that 'unbiased sampling' is effective only for 'inter-arrival-time' statistics type
+# ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
 ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
 
 ARRIVAL_STATS_LR = 0.01     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
