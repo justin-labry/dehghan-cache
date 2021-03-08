@@ -162,9 +162,9 @@ B_UPDATE_INTERVAL = 0.
 # with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
 ARRIVAL_STATS_TYPE = 'inter-arrival-time'
 
-# Type of estimation: 'moving-average', 'total-average', and 'unbiased sampling'. 'unbiased sampling' means that
+# Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
-# ref. 1. Note that 'unbiased sampling' is effective only for 'inter-arrival-time' statistics type
+# ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
 ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
 
 ARRIVAL_STATS_LR = 0.01     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
@@ -272,6 +272,5 @@ experiment['cache_policy']['is_reset'] = IS_RESET
 experiment['cache_policy']['epsilon_b'] = 0.2   # Specifies marginal cache size ratio
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %
                       (str(experiment['strategy']['name']), str(experiment['cache_policy']['name'])))
-
 EXPERIMENT_QUEUE.append(experiment)
 # ==================================================================================================================
