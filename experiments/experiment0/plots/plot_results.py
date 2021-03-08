@@ -157,13 +157,13 @@ def plot_results_prop_fair_fig_7_zipf():
 
 
 if __name__ == "__main__":
-    #plot_results_lru_fig_5_mu()
-    #plot_results_lru_fig_5_zipf()
-    #plot_results_fifo_fig_5_mu()
-    #plot_results_fifo_fig_5_zipf()
+    plot_results_lru_fig_5_mu()
+    plot_results_lru_fig_5_zipf()
+    plot_results_fifo_fig_5_mu()
+    plot_results_fifo_fig_5_zipf()
     plot_results_prop_fair_fig_5_mu()
-    #plot_results_prop_fair_fig_5_zipf()
-    #plot_results_max_min_fair_fig_5_mu()
-    #plot_results_max_min_fair_fig_5_zipf()
-    #plot_results_prop_fair_fig_7_lambda()
-    #plot_results_prop_fair_fig_7_zipf()
+    plot_results_prop_fair_fig_5_zipf()
+    plot_results_max_min_fair_fig_5_mu()
+    plot_results_max_min_fair_fig_5_zipf()
+    plot_results_prop_fair_fig_7_lambda()
+    plot_results_prop_fair_fig_7_zipf()
