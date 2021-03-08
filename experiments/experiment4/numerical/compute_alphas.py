@@ -5,8 +5,8 @@ from dehghan_cache.evaluation.numerical import *
 
 def main():
     n = 101
-    # ws = np.array([0.] + [10.] * 50 + [1.] * 50)    # For config_s1_beta_0.py
-    ws = np.array([0.] + [2.] * 50 + [9.] * 50)    # For config_s2.py
+    ws = np.array([0.] + [10.] * 50 + [1.] * 50)    # For config_s1.py
+    # ws = np.array([0.] + [2.] * 50 + [9.] * 50)    # For config_s2.py
     ss = np.ones(shape=(n, ), dtype=np.float)
     ws = ws / np.sum(ws)
     b = 10

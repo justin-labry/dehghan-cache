@@ -103,23 +103,9 @@ CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO      # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
-# CALLBACKS = Experiment1Callbacks                              # Callbacks class for logging custom performance metrics
 CALLBACKS = Experiment0Callbacks                                # Callbacks class for logging custom performance metrics
 EPISODE_MEASUREMENT_BEGIN = 1                                   # Episode number to begin performance measurement
 RESULT_OUTPUT_FILE_NAME = 'max_min_fair_config_s2_inf_beta'     # Result output file name of callbacks
-
-# Importance weight for cache cost in performance objective compared to utility
-# XI = 0.
-
-# PERF_MEASURE_INTERVAL = 1.                                  # Performance measurement interval
-# USE_INFLUXDB_LOG = False                                    # Whether to log experimental results to InfluxDB
-# INFLUXDB_HOST = '129.254.190.47'                            # Host address of InfluxDB
-# INFLUXDB_PORT = '8086'                                      # Port address of InfluxDB
-# INFLUXDB_USERNAME = 'dfaastlc'                              # User name of InfluxDB
-# INFLUXDB_PWD = 'dfaastlcpw'                                 # Password of InfluxDB
-# INFLUXDB_DB = 'sceec_simu_result'                           # Database name for logging
-# INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/02/02-01:00:00'    # Virtual simulation start time
-# ALG_NAME = 'dehghan_dual'                                   # Name of algorithm to be logged
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
 ALG_TYPE = 'dual'
@@ -142,7 +128,7 @@ C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
 LR_K = 0.001        # TTL update rate for each content
-LR_GAMMA = 1e-8     # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
+LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
@@ -166,9 +152,9 @@ B_UPDATE_INTERVAL = 0.
 # with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
 ARRIVAL_STATS_TYPE = 'inter-arrival-time'
 
-# Type of estimation: 'moving-average', 'total-average', and 'unbiased sampling'. 'unbiased sampling' means that
+# Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
-# ref. 1. Note that 'unbiased sampling' is effective only for 'inter-arrival-time' statistics type
+# ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
 ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
 
 ARRIVAL_STATS_LR = 0.01     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
@@ -277,6 +263,5 @@ experiment['cache_policy']['is_reset'] = IS_RESET
 experiment['cache_policy']['epsilon_b'] = 0.2   # Specifies marginal cache size ratio
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %
                       (str(experiment['strategy']['name']), str(experiment['cache_policy']['name'])))
-
 EXPERIMENT_QUEUE.append(experiment)
 # ==================================================================================================================

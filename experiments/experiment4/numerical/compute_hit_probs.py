@@ -6,7 +6,7 @@ import numpy as np
 
 def compute_hs_prop_fair_config_s1():
     n = 100
-    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1_beta_0.py
+    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1.py
     ss = np.ones(shape=(n,), dtype=np.int)
     ws = ws / np.sum(ws)
     b = 10
@@ -36,7 +36,7 @@ def compute_hs_prop_fair_config_s2():
 
 def compute_hs_max_min_fair_config_s1():
     n = 100
-    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1_beta_0.py
+    ws = np.array([10.] * 50 + [1.] * 50)   # For config_s1.py
     ss = np.ones(shape=(n,), dtype=np.int)
     ws = ws / np.sum(ws)
     b = 10
