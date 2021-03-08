@@ -19,7 +19,6 @@ logger = logging.getLogger(__name__)
 class Experiment5Callbacks(DehghanCacheCallbacks):
     DEFAULT_CONFIG = {
         'episode_measurement_begin': 1,         # Episode number to begin performance measurement
-        'result_output_file_name': 'results'    # Result output file name of callbacks
     }
 
     @inheritdoc(DehghanCacheCallbacks)
@@ -45,15 +44,6 @@ class Experiment5Callbacks(DehghanCacheCallbacks):
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
-        """
-        if self._episode_seq_num == 0:
-            self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int)
-            self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int)
-            self._weights = np.zeros(shape=self._policy.n, dtype=np.float)
-            self._sizes = np.zeros(shape=self._policy.n, dtype=np.float)
-            self._lambdas = np.zeros(shape=self._policy.n, dtype=np.float)
-            self._total_env_time = 0.
-        """
         self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int)
         self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int)
         self._weights = np.zeros(shape=self._policy.n, dtype=np.float)
@@ -68,6 +58,8 @@ class Experiment5Callbacks(DehghanCacheCallbacks):
         self._c_coeff = self._policy.config['c_coeff']
         self._w_preprocess_type = self._policy.config['w_preprocess_type']
         self._epsilon = self._policy.config['epsilon']
+        if self._beta == np.inf:
+            self._beta = 10.
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
@@ -106,10 +98,10 @@ class Experiment5Callbacks(DehghanCacheCallbacks):
                                                                          c_type=self._c_type, c_coeff=self._c_coeff,
                                                                          epsilon=self._epsilon)
             logger.info('Objective: {} / utility: {} / cache cost: {}'.format(obj_value, util_value, cache_cost_value))
-            # np.savez(self._result_output_file_name, is_=is_, hit_probs=hs)
         self._episode_seq_num += 1
         self._total_env_time += env_time
-        logger.info('alpha: {}'.format((self._policy._alpha)))
+        if self._policy.__class__.__name__ == 'DehghanCachePolicy':
+            logger.info('alpha: {}'.format(self._policy._alpha))
 
     def _compute_obj_(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b: float, xi: float = 0.,
                       c_type: str = 'linear', c_coeff: float = 0.01, epsilon: float = 10e-6):

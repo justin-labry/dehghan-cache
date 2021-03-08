@@ -1,22 +1,17 @@
-import numpy as np
-
 from collections import deque
-# from evaluations.eval_2021_0204.experiment1_callbacks import Experiment1Callbacks
-# from experiments.experiment0.experiment0_callbacks import Experiment0Callbacks
-# from experiments.experiment1.experiment1_callbacks import Experiment1Callbacks
 from experiments.experiment5.experiment5_callbacks import Experiment5Callbacks
 from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 20    # Number of episodes to evaluate
+NUM_EPISODES = 5    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
 N_CONTENTS = 100        # Number of contents
 WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
 
-# for non-stationary workload
+# For non-stationary workload
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'
 WORKLOAD_DURATIONS = [5]
 
@@ -25,11 +20,11 @@ WORKLOAD_DURATIONS = [5]
 #     [[group_1 for duration 1, group_2 for duration 1, ...],
 #      [group_1 for duration 2, group_2 for duration 2, ...],
 #      ...]
-CG_WEIGHTS = [[1., 1.]]  # the content group weights
-CG_ALPHAS = [[0.8, 0.8]]  # The parameters of zipf distribution for content group popularity
-CG_BETAS = [[0., 0.]]  # not used in Caching_Sceec
-CG_RATES = [[2000., 200.]]  # arrival rates  for content groups
-CG_ARRIVAL_KS = [[1., 1.]]  # the parameters of Weibull distribution for content groups
+CG_WEIGHTS = [[1., 1.]]     # The content group weights
+CG_ALPHAS = [[0.8, 0.8]]    # The parameters of zipf distribution for content group popularity
+CG_BETAS = [[0., 0.]]       # Not used in Caching_Sceec
+CG_RATES = [[200., 2000.]]  # Arrival rates  for content groups
+CG_ARRIVAL_KS = [[1., 1.]]  # The parameters of Weibull distribution for content groups
 
 assert len(WORKLOAD_DURATIONS) == len(CG_WEIGHTS), 'The number of sub workloads should match.'
 
@@ -81,71 +76,36 @@ EPISODE_LENGTH = 20
 
 CACHE_RATIO = 0.1   # Ratio of cache per number of contents
 
-# CACHE_SIZE_CONSTRAINT: the cache size used in the cache cost constraint
-# The average cost of cache should be bounded by the cost of the given CACHE_SIZE_CONSTRAINT.
-# None implies that there is no constraint for cache size.
-CACHE_SIZE_CONSTRAINT = int(N_CONTENTS * CACHE_RATIO)
-
 # Size of sliding time window within which the hit probabilities are computed
 TAU = 1.
 
 DEFAULT_WEIGHT = 1.     # Default weight of content
 DEFAULT_SIZE = 1.       # Default size of content
-IS_RESET = False         # Whether the cache policy is reset or non-reset
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
-TTLSIM_CONFIG_PATH = 'config_s1_beta_1.py'  # Config file name for icarus-sim
+TTLSIM_CONFIG_PATH = 'config_s2.py'  # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'             # Icarus simulation output
-TTL_MAX = np.inf                            # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                    # Maximum content ID
-CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
-# CALLBACKS = Experiment0Callbacks                            # Callbacks class for logging custom performance metrics
-# CALLBACKS = Experiment1Callbacks                            # Callbacks class for logging custom performance metrics
-CALLBACKS = Experiment5Callbacks                            # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 0                               # Episode number to begin performance measurement
-RESULT_OUTPUT_FILE_NAME = 'dehghan_config_s1_beta_1'        # Result output file name of callbacks
-
-"""
-# Importance weight for cache cost in performance objective compared to utility
-XI = 0.
-
-PERF_MEASURE_INTERVAL = 1.                                  # Performance measurement interval
-USE_INFLUXDB_LOG = False                                    # Whether to log experimental results to InfluxDB
-INFLUXDB_HOST = '129.254.190.47'                            # Host address of InfluxDB
-INFLUXDB_PORT = '8086'                                      # Port address of InfluxDB
-INFLUXDB_USERNAME = 'dfaastlc'                              # User name of InfluxDB
-INFLUXDB_PWD = 'dfaastlcpw'                                 # Password of InfluxDB
-INFLUXDB_DB = 'sceec_simu_result'                           # Database name for logging
-INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/02/02-00:00:00'    # Virtual simulation start time
-ALG_NAME = 'dehghan_dual'                                   # Name of algorithm to be logged
-"""
-
-# Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
-ALG_TYPE = 'dual'
-
-UTILITY_TYPE = 'beta-fairness'  # Type of utility function
+CALLBACKS = Experiment5Callbacks    # Callbacks class for logging custom performance metrics
+EPISODE_MEASUREMENT_BEGIN = 0       # Episode number to begin performance measurement
+UTILITY_TYPE = 'beta-fairness'      # Type of utility function
 
 # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
 UTILITY_INPUT = 'hit-probability'
 
-UTILITY_BETA = 1.       # Beta parameter for beta-fairness utility function
-UTILITY_W_NORM = 1.     # Weight normalization parameter for utility function
+UTILITY_BETA = 0.       # Beta parameter for beta-fairness utility function
 N = N_CONTENTS          # Number of contents
 W_0 = DEFAULT_WEIGHT    # Initial weight of each content
 S_0 = DEFAULT_SIZE      # Initial size of each content
-B_0 = N * CACHE_RATIO   # Initial size of cache
-T_0 = 1.                # Initial time-to-live (TTL) value for unseen content
 
 # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
 C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
-LR_K = 0.001        # TTL update rate for each content
-LR_GAMMA = 1e-3    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
@@ -153,26 +113,16 @@ LR_GAMMA = 1e-3    # Update rate for Lagrange multiplier (See Section VII in the
 # 'none'
 W_PREPROCESS_TYPE = 'lambda-weighted'
 
-EPSILON = 1e-6     # Small instead-of-zero value used for avoiding divide-by-zero error
-
-# Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
-# agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
-IS_ELASTIC_B = False
-
-# Cache size update interval. 0 means that cache size is updated for each action. This setting is effective when
-# is_elastic_b parameter is True
-B_UPDATE_INTERVAL = 0.
-
 # Type of arrival (lambda) statistics: 'inter-arrival-time', 'arrival-rate', and 'zipf'. 'inter-arrival-time' means
 # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'arrival-rate' means that lambda
 # is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows Zipf distribution
 # with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
 # ARRIVAL_STATS_TYPE = 'inter-arrival-time'
-ARRIVAL_STATS_TYPE = 'inter-arrival-time'
+ARRIVAL_STATS_TYPE = 'arrival-rate'
 
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
-# ref. 1. Note that 'unbiased sampling' is effective only for 'inter-arrival-time' statistics type
+# ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
 ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
 
 ARRIVAL_STATS_LR = 0.001    # Update rate for arrival estimate. Effective for 'moving-average' estimate type
@@ -215,7 +165,6 @@ for i in range(len(WORKLOAD_DURATIONS)):
         workload_n_measured_per_cycle += SUB_WORKLOAD_RATES[g][i] * WORKLOAD_DURATIONS[i]
 WORKLOAD_N_MEASURED = workload_n_measured_per_cycle * EPISODE_LENGTH
 experiment['workload']['n_measured'] = WORKLOAD_N_MEASURED
-
 experiment['workload']['sub_workload_groups'] = SUB_WORKLOAD_GROUPS  # Names of sub-workload groups
 
 # ------------------------------------------------------------------------------------
@@ -269,18 +218,11 @@ experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placem
 # experiment['cache_placement']['network_cache'] == 0.05, the cache size of each node becomes 5
 experiment['cache_placement']['network_cache'] = CACHE_RATIO
 
-experiment['strategy']['name'] = 'DEHGHAN_LCE'              # Specifies cache strategy
-experiment['strategy']['tau'] = TAU                         # Tau parameter of self-act LCE strategy
-experiment['strategy']['default_weight'] = DEFAULT_WEIGHT   # Default weight of contents
-experiment['strategy']['default_size'] = DEFAULT_SIZE       # Default size of contents
-experiment['cache_policy']['name'] = 'DEHGHAN_TTL'          # Specifies cache policy
+experiment['strategy']['name'] = 'SELF_ACT_LCE'     # Specifies cache strategy
+experiment['strategy']['tau'] = TAU                 # Tau parameter of self-act LCE strategy
+experiment['cache_policy']['name'] = 'PERFECT_LFU'  # Specifies cache policy
 
-# Indicates TTL is reset when a content is hit. If it is True, the expiration time is extended for each cache hit
-experiment['cache_policy']['is_reset'] = IS_RESET
-
-experiment['cache_policy']['epsilon_b'] = 0.2   # Specifies marginal cache size ratio
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %
                       (str(experiment['strategy']['name']), str(experiment['cache_policy']['name'])))
-
 EXPERIMENT_QUEUE.append(experiment)
 # ==================================================================================================================

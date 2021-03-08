@@ -111,7 +111,7 @@ UTILITY_TYPE = 'beta-fairness'  # Type of utility function
 # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
 UTILITY_INPUT = 'hit-probability'
 
-UTILITY_BETA = 1.       # Beta parameter for beta-fairness utility function
+UTILITY_BETA = 0.       # Beta parameter for beta-fairness utility function
 UTILITY_W_NORM = 0.     # Weight normalization parameter for utility function
 N = N_CONTENTS          # Number of contents
 W_0 = DEFAULT_WEIGHT    # Initial weight of each content

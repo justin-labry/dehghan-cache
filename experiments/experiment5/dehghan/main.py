@@ -1,6 +1,6 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-import experiments.experiment5.dehghan.config_s1_beta_1 as conf
+import experiments.experiment5.dehghan.config as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
@@ -20,19 +20,7 @@ def main():
                   'cache_size_max': conf.CACHE_SIZE_MAX}
     config = {'timesteps_per_iteration': conf.WORKLOAD_N_MEASURED,
               'callbacks': conf.CALLBACKS,
-              'callbacks_config': {'episode_measurement_begin': conf.EPISODE_MEASUREMENT_BEGIN,
-                                   'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME},
-              # 'callbacks_config': {'xi': conf.XI,
-              #                      'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
-              #                      'use_influxdb_log': conf.USE_INFLUXDB_LOG,
-              #                      'influxdb_log_config':
-              #                          {'host': conf.INFLUXDB_HOST,
-              #                           'port': conf.INFLUXDB_PORT,
-              #                           'username': conf.INFLUXDB_USERNAME,
-              #                           'password': conf.INFLUXDB_PWD,
-              #                           'database': conf.INFLUXDB_DB,
-              #                           'virtual_simu_start_time': conf.INFLUXDB_VIRTUAL_SIMU_START_TIME},
-              #                      'algorithm': conf.ALG_NAME},
+              'callbacks_config': {'episode_measurement_begin': conf.EPISODE_MEASUREMENT_BEGIN},
               'is_reset': conf.IS_RESET,
               'alg_type': conf.ALG_TYPE,
               'utility_type': conf.UTILITY_TYPE,

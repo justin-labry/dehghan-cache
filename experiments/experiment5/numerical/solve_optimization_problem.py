@@ -8,7 +8,7 @@ def solve_optimization_problem(ws, ss, b, utility_type, beta=1., w_norm=0., epsi
     ws_ = ws if w_norm <= 0. else ws / np.sum(ws) * w_norm
     alpha = compute_alpha(ws_, ss, b, alpha_0=alpha_0, alpha_min=alpha_min, alpha_max=alpha_max,
                           utility_type='beta-fairness', beta=beta)
-    alg_type = 'max-min-fair' if beta == np.inf else 'utility_driven'
+    alg_type = 'utility_driven'
     hs = compute_hit_probs(ws_, ss, b, alg_type=alg_type, utility_type=utility_type, alpha=alpha, beta=beta)
     utility = sum([uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs[i], beta, epsilon) for i in range(0, len(ws))])
     return alpha, utility
@@ -40,4 +40,5 @@ if __name__ == "__main__":
     solve_problem_config_s1(beta=0.)
     solve_problem_config_s1(beta=1.)
     solve_problem_config_s1(beta=2.)
-    solve_problem_config_s1(beta=10., w_norm=1e-6, alpha_max=1e9)
+    solve_problem_config_s1(beta=10., alpha_max=1e12)
+
