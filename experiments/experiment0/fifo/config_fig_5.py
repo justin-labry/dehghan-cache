@@ -24,7 +24,6 @@ TAU = 1.
 
 DEFAULT_WEIGHT = 1.     # Default weight of content
 DEFAULT_SIZE = 1.       # Default size of content
-IS_RESET = False        # Whether the cache policy is reset or non-reset
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
