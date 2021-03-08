@@ -49,7 +49,6 @@ TAU = 1.
 
 DEFAULT_WEIGHT = 1.     # Default weight of content
 DEFAULT_SIZE = 1.       # Default size of content
-IS_RESET = False        # Whether the cache policy is reset or non-reset
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
@@ -160,6 +159,5 @@ experiment['cache_policy']['name'] = 'PERFECT_LFU'  # Specifies cache policy
 
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %
                       (str(experiment['strategy']['name']), str(experiment['cache_policy']['name'])))
-
 EXPERIMENT_QUEUE.append(experiment)
 # ==================================================================================================================
