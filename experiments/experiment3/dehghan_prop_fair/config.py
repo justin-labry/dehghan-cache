@@ -12,8 +12,8 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 1000                       # Number of contents
-WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
+N_CONTENTS = 1000       # Number of contents
+WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
 
 # For non-stationary workload
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'
