@@ -64,6 +64,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._ws_groups = None
         self._ref_objs = None
         self._stats_renewal_times = None
+        self._last_stats_renewal_time = None
         self._objs = None
         self._ref_objs_ = None
 
@@ -108,6 +109,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._ws_groups = self._policy.config['callbacks_config']['ws_groups']
         self._ref_objs = self._policy.config['callbacks_config']['ref_objectives']
         self._stats_renewal_times = self._policy.config['callbacks_config']['stats_renewal_times']
+        self._last_stats_renewal_time = 0.
         self._objs = []
         self._ref_objs_ = []
         episode.user_data['obj_value'] = []
@@ -144,14 +146,15 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                         self._ws_groups.pop(0)
                     if self._ref_objs:
                         self._ref_objs.pop(0)
-                    self._stats_renewal_times.pop(0)
+                    self._last_stats_renewal_time = self._stats_renewal_times.pop(0)
                     self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
                     self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
                 hs = np.array([float(self._hits[i]) / float(self._popularities[i]) if self._popularities[i] > 0 else 0.
                                for i in range(0, self._policy.n)])
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
-                lambdas = np.array([float(self._popularities[i]) / env_time for i in range(0, self._policy.n)])
+                lambdas = np.array([float(self._popularities[i]) / (env_time - self._last_stats_renewal_time)
+                                    for i in range(0, self._policy.n)])
                 if self._ws_groups:
                     ws = np.array(self._ws_groups[0])
                 elif self._w_preprocess_type == 'lambda-as-w':

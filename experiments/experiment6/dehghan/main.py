@@ -32,7 +32,7 @@ def main():
                                         'virtual_simu_start_time': conf.INFLUXDB_VIRTUAL_SIMU_START_TIME},
                                    'algorithm': conf.ALG_NAME,
                                    'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME,
-                                   'ws_groups': conf.WS_GROUPS,
+                                   'ws_groups': None,
                                    'ref_objectives': conf.REF_OBJECTIVES,
                                    'stats_renewal_times': conf.STATS_RENEWAL_TIMES},
               'is_reset': conf.IS_RESET,

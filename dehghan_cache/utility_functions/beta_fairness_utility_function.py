@@ -73,6 +73,8 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
             return w * math.log(x + epsilon)
         elif beta > 1:
             return w * epsilon ** (beta - 1.) * (x + epsilon) ** (1. - beta) / (1. - beta)
+        elif beta == 0:
+            return w * x
         else:
             return w * (x + epsilon) ** (1. - beta) / (1. - beta)
 

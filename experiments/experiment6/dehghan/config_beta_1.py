@@ -12,21 +12,44 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 1000       # Number of contents
-WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
+N_CONTENTS = 1000                           # Number of contents
+WORKLOAD_N_WARM_UP = 0                      # Number of sessions during warm-up period of simulation
 
 # Number of sessions after warm-up period of simulation
-WORKLOAD_N_MEASURED = 10. * 60. * 60. * 12. + 20. * 60. * 60. * 12.
+WORKLOAD_N_MEASURED = 10. * 60. * 60. * 6. + 20. * 60. * 60. * 6.
+WORKLOAD_NAME = 'GROUP-NON-STATIONARY'      # Workload name
+WORKLOAD_TIMES = [0., 21600.]
+CG_WEIGHTS = [[1., 1.], [1., 1]]
+CG_ALPHAS = [[0.2, 0.2], [0.8, 0.8]]
+CG_RATES = [[3., 7.], [14., 6.]]
+CG_NUM = int(len(CG_WEIGHTS[0]))
+CG_SIZE = int(N_CONTENTS / CG_NUM)
 
-WORKLOAD_NAME = 'NON-STATIONARY'    # Workload name
-TIMES = [0., 43200., np.inf]        # Times when the characteristics of workload changes
-WEIGHTS = [1., 1., 1.]              # Content weights changing spec of workload
-ALPHAS = [0.2, 0.8, 0.8]            # Alpha parameters changing spec of workload
-BETAS = [0., 0., 0.]                # Beta parameters changing spec of workload
-RATES = [10., 20., 20.]             # Rate parameters changing spec of workload
-ARRIVAL_TYPE = 'Weibull'            # Arrival types of each sub-workload group: 'Poisson' and 'Weibull'
-KS = [1., 1., 1.]                   # The parameters of Weibull distribution
-CACHE_RATIO = 0.1                   # Ratio of cache per number of contents
+SUB_WORKLOAD_GROUPS = [str(i) for i in list(range(0, CG_NUM))]  # Names of sub-workload groups
+SUB_WORKLOAD_CONTENTS = {}  # Dictionary of contents that belong to each sub-workload group
+SUB_WORKLOAD_TIMES = {}     # Dictionary of times when the characteristics of each sub-workload group changes
+SUB_WORKLOAD_WEIGHTS = {}   # Dictionary of content weights changing spec of each sub-workload group
+SUB_WORKLOAD_ALPHAS = {}    # Dictionary of alpha parameters changing spec of each sub-workload group
+SUB_WORKLOAD_BETAS = {}     # Dictionary of beta parameters changing spec of each sub-workload group
+SUB_WORKLOAD_RATES = {}     # Dictionary of rate parameters changing spec of each sub-workload group
+SUB_WORKLOAD_KS = {}        # Dictionary of k parameters changing spec of each sub-workload group
+
+# Dictionary of arrival types of each sub-workload group: 'Poisson' and 'Weibull'
+SUB_WORKLOAD_ARRIVAL_TYPES = {}
+
+CG_WEIGHTS_TR = list(zip(*CG_WEIGHTS))
+CG_ALPHAS_TR = list(zip(*CG_ALPHAS))
+CG_RATES_TR = list(zip(*CG_RATES))
+for i, g in enumerate(SUB_WORKLOAD_GROUPS):
+    SUB_WORKLOAD_CONTENTS[g] = list(range(i * CG_SIZE + 1, (i + 1) * CG_SIZE + 1))
+    SUB_WORKLOAD_TIMES[g] = WORKLOAD_TIMES
+    SUB_WORKLOAD_WEIGHTS[g] = list(CG_WEIGHTS_TR[i])
+    SUB_WORKLOAD_ALPHAS[g] = list(CG_ALPHAS_TR[i])
+    SUB_WORKLOAD_BETAS[g] = [0., 0.]
+    SUB_WORKLOAD_RATES[g] = list(CG_RATES_TR[i])
+    SUB_WORKLOAD_ARRIVAL_TYPES[g] = 'Weibull'
+    SUB_WORKLOAD_KS[g] = [1., 1.]
+CACHE_RATIO = 0.1   # Ratio of cache per number of contents
 
 # Size of sliding time window within which the hit probabilities are computed
 TAU = 1.
@@ -37,11 +60,11 @@ IS_RESET = True         # Whether the cache policy is reset or non-reset
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
-TTLSIM_CONFIG_PATH = 'config_beta_1.py'  # Config file name for icarus-sim
-ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
-TTL_MAX = np.inf                                # Maximum TTL values
-CONTENT_MAX = N_CONTENTS                        # Maximum content ID
-CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO      # Maximum cache size
+TTLSIM_CONFIG_PATH = 'config_beta_1.py'            # Config file name for icarus-sim
+ICARUS_OUTPUT = 'result.pickle'             # Icarus simulation output
+TTL_MAX = np.inf                            # Maximum TTL values
+CONTENT_MAX = N_CONTENTS                    # Maximum content ID
+CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
@@ -49,7 +72,7 @@ TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED   # Number of timesteps per iterat
 CALLBACKS = Experiment6Callbacks                # Callbacks class for logging custom performance metrics
 
 # Importance weight for cache cost in performance objective compared to utility
-XI = 5.
+XI = 0.
 
 PERF_MEASURE_INTERVAL = 60.                                 # Performance measurement interval
 USE_INFLUXDB_LOG = False                                    # Whether to log experimental results to InfluxDB
@@ -61,14 +84,9 @@ INFLUXDB_DB = 'default_simu_result'                         # Database name for 
 INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation start time
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 RESULT_OUTPUT_FILE_NAME = 'results_beta_1'                  # Result output file name of callbacks
-
-WS_GROUP_0 = np.array([0.] + [1. / (float(i) ** ALPHAS[0]) for i in range(1, N_CONTENTS + 1)])
-WS_GROUP_1 = np.array([0.] + [1. / (float(i) ** ALPHAS[1]) for i in range(1, N_CONTENTS + 1)])
-WS_GROUP_0 = WS_GROUP_0 / sum(WS_GROUP_0) * RATES[0]
-WS_GROUP_1 = WS_GROUP_1 / sum(WS_GROUP_1) * RATES[1]
-WS_GROUPS = [WS_GROUP_0, WS_GROUP_1]
-REF_OBJECTIVES = [-22.774759169818093, -32.48697690170201]
-STATS_RENEWAL_TIMES = [43200., np.inf]
+WS_GROUPS = None
+REF_OBJECTIVES = [-21.960653677697465, -32.137090810010676]
+STATS_RENEWAL_TIMES = [21600., np.inf]
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
 ALG_TYPE = 'dual'
@@ -78,7 +96,7 @@ UTILITY_TYPE = 'beta-fairness'  # Type of utility function
 # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
 UTILITY_INPUT = 'hit-probability'
 
-UTILITY_BETA = 0.       # Beta parameter for beta-fairness utility function
+UTILITY_BETA = 1.       # Beta parameter for beta-fairness utility function
 UTILITY_W_NORM = 0.     # Weight normalization parameter for utility function
 N = N_CONTENTS          # Number of contents
 W_0 = DEFAULT_WEIGHT    # Initial weight of each content
@@ -113,9 +131,9 @@ B_UPDATE_INTERVAL = 0.
 # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'arrival-rate' means that lambda
 # is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows Zipf distribution
 # with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
-ARRIVAL_STATS_TYPE = 'arrival-rate'
+ARRIVAL_STATS_TYPE = 'inter-arrival-time'
 
-# Type of estimation: 'moving-average', 'total-average', and 'unbiased sampling'. 'unbiased-sampling' means that
+# Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
 ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
@@ -155,16 +173,19 @@ experiment['workload']['n_warmup'] = WORKLOAD_N_WARM_UP
 # Number of sessions after warm-up period of simulation. The number should be at least (workload_rate * strategy_t)
 experiment['workload']['n_measured'] = WORKLOAD_N_MEASURED
 
-experiment['workload']['times'] = TIMES         # Times when the characteristics of workload changes
-experiment['workload']['weights'] = WEIGHTS     # Content weights changing spec of each sub-workload group
-experiment['workload']['alphas'] = ALPHAS       # Alpha parameters changing spec of workload
-experiment['workload']['betas'] = BETAS         # Beta parameters changing spec of each sub-workload group
-experiment['workload']['rates'] = RATES         # Rate parameters changing spec of each sub-workload group
+experiment['workload']['sub_workload_groups'] = SUB_WORKLOAD_GROUPS     # Names of sub-workload groups
 
-# Arrival types of each sub-workload group: 'Poisson' and 'Weibull'
-experiment['workload']['arrival_type'] = ARRIVAL_TYPE
+# Parameters of sub-workload groups
+for g in SUB_WORKLOAD_GROUPS:
+    experiment['workload'][g]['contents'] = SUB_WORKLOAD_CONTENTS[g]
+    experiment['workload'][g]['times'] = SUB_WORKLOAD_TIMES[g]
+    experiment['workload'][g]['weights'] = SUB_WORKLOAD_WEIGHTS[g]
+    experiment['workload'][g]['alphas'] = SUB_WORKLOAD_ALPHAS[g]
+    experiment['workload'][g]['betas'] = SUB_WORKLOAD_BETAS[g]
+    experiment['workload'][g]['rates'] = SUB_WORKLOAD_RATES[g]
+    experiment['workload'][g]['arrival_type'] = SUB_WORKLOAD_ARRIVAL_TYPES[g]
+    experiment['workload'][g]['ks'] = SUB_WORKLOAD_KS[g]
 
-experiment['workload']['ks'] = KS                       # The parameters of Weibull distribution
 experiment['content_placement']['name'] = 'UNIFORM'     # Specifies content source deployment
 experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placement
 
@@ -181,9 +202,8 @@ experiment['cache_policy']['name'] = 'DEHGHAN_TTL'          # Specifies cache po
 # Indicates TTL is reset when a content is hit. If it is True, the expiration time is extended for each cache hit
 experiment['cache_policy']['is_reset'] = IS_RESET
 
-experiment['cache_policy']['epsilon_b'] = 0.    # Specifies marginal cache size ratio
+experiment['cache_policy']['epsilon_b'] = 0.2   # Specifies marginal cache size ratio
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %
                       (str(experiment['strategy']['name']), str(experiment['cache_policy']['name'])))
-
 EXPERIMENT_QUEUE.append(experiment)
 # ==================================================================================================================

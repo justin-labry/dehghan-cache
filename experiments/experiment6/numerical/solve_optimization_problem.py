@@ -14,14 +14,19 @@ def solve_optimization_problem(ws, ss, b, utility_type, beta=1., w_norm=0., epsi
     return alpha, utility
 
 
-def solve_problem_config_0(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_max=10e6):
-    n = 1000
+def solve_problem_workload_0(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_max=10e6):
+    n_0 = 500
+    n_1 = 500
     z = 0.2
-    rate = 10.
-    lambdas = np.array([1. / (float(i) ** z) for i in range(1, n + 1)])
-    lambdas = lambdas / np.sum(lambdas) * rate
+    rate_0 = 7.
+    rate_1 = 3.
+    lambdas_0 = np.array([1. / (float(i) ** z) for i in range(1, n_0 + 1)])
+    lambdas_1 = np.array([1. / (float(i) ** z) for i in range(1, n_1 + 1)])
+    lambdas_0 = lambdas_0 / np.sum(lambdas_0) * rate_0
+    lambdas_1 = lambdas_1 / np.sum(lambdas_1) * rate_1
+    lambdas = np.concatenate((np.array([0.]), lambdas_0, lambdas_1))
     ws = lambdas
-    ss = np.array([1. for i in range(1, n + 1)])
+    ss = np.array([1. for i in range(0, n_0 + n_1 + 1)])
     b = 100
     utility_type = 'beta-fairness'
     epsilon = 1e-6
@@ -30,14 +35,19 @@ def solve_problem_config_0(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_m
     print('Utility function: {} / beta: {} / alpha: {} / utility: {}'.format(utility_type, beta, alpha, utility))
 
 
-def solve_problem_config_1(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_max=10e6):
-    n = 1000
+def solve_problem_workload_1(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_max=10e6):
+    n_0 = 500
+    n_1 = 500
     z = 0.8
-    rate = 20.
-    lambdas = np.array([1. / (float(i) ** z) for i in range(1, n + 1)])
-    lambdas = lambdas / np.sum(lambdas) * rate
+    rate_0 = 6.
+    rate_1 = 14.
+    lambdas_0 = np.array([1. / (float(i) ** z) for i in range(1, n_0 + 1)])
+    lambdas_1 = np.array([1. / (float(i) ** z) for i in range(1, n_0 + 1)])
+    lambdas_0 = lambdas_0 / np.sum(lambdas_0) * rate_0
+    lambdas_1 = lambdas_1 / np.sum(lambdas_1) * rate_1
+    lambdas = np.concatenate((np.array([0.]), lambdas_0, lambdas_1))
     ws = lambdas
-    ss = np.array([1. for i in range(1, n + 1)])
+    ss = np.array([1. for i in range(0, n_0 + n_1 + 1)])
     b = 100
     utility_type = 'beta-fairness'
     epsilon = 1e-6
@@ -47,11 +57,7 @@ def solve_problem_config_1(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_m
 
 
 if __name__ == "__main__":
-    solve_problem_config_0(beta=0.)
-    solve_problem_config_0(beta=1.)
-    # solve_problem_config_0(beta=2.)
-    # solve_problem_config_0(beta=10., alpha_max=1e12)
-    solve_problem_config_1(beta=0.)
-    solve_problem_config_1(beta=1.)
-    # solve_problem_config_1(beta=2.)
-    # solve_problem_config_1(beta=10., alpha_max=1e12)
+    # solve_problem_workload_0(beta=0.)
+    # solve_problem_workload_1(beta=0.)
+    solve_problem_workload_0(beta=1.)
+    solve_problem_workload_1(beta=1.)
