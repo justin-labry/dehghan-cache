@@ -15,11 +15,11 @@ def solve_optimization_problem(ws, ss, b, utility_type, beta=1., w_norm=0., epsi
 
 
 def solve_problem_workload_0(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_max=10e6):
-    n_0 = 500
-    n_1 = 500
-    z = 0.2
-    rate_0 = 7.
-    rate_1 = 3.
+    n_0 = 50
+    n_1 = 50
+    z = 0.8
+    rate_0 = 0.1
+    rate_1 = 0.9
     lambdas_0 = np.array([1. / (float(i) ** z) for i in range(1, n_0 + 1)])
     lambdas_1 = np.array([1. / (float(i) ** z) for i in range(1, n_1 + 1)])
     lambdas_0 = lambdas_0 / np.sum(lambdas_0) * rate_0
@@ -27,20 +27,24 @@ def solve_problem_workload_0(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha
     lambdas = np.concatenate((np.array([0.]), lambdas_0, lambdas_1))
     ws = lambdas
     ss = np.array([1. for i in range(0, n_0 + n_1 + 1)])
-    b = 100
+    b = 10
     utility_type = 'beta-fairness'
     epsilon = 1e-6
     alpha, utility = solve_optimization_problem(ws, ss, b, utility_type, beta=beta, w_norm=w_norm, epsilon=epsilon,
                                                 alpha_0=alpha_0, alpha_min=alpha_min, alpha_max=alpha_max)
-    print('Utility function: {} / beta: {} / alpha: {} / utility: {}'.format(utility_type, beta, alpha, utility))
+    hs_baseline = np.array([0. for _ in range(0, n_0 + n_1 + 1)])
+    utility_baseline = sum([uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs_baseline[i], beta, epsilon) for i in
+                            range(0, len(ws))])
+    print('Utility function: {} / beta: {} / alpha: {} / utility: {} / baseline utility: {}'.
+          format(utility_type, beta, alpha, utility, utility_baseline))
 
 
 def solve_problem_workload_1(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha_max=10e6):
-    n_0 = 500
-    n_1 = 500
+    n_0 = 50
+    n_1 = 50
     z = 0.8
-    rate_0 = 6.
-    rate_1 = 14.
+    rate_0 = 3.6
+    rate_1 = 0.4
     lambdas_0 = np.array([1. / (float(i) ** z) for i in range(1, n_0 + 1)])
     lambdas_1 = np.array([1. / (float(i) ** z) for i in range(1, n_0 + 1)])
     lambdas_0 = lambdas_0 / np.sum(lambdas_0) * rate_0
@@ -48,16 +52,22 @@ def solve_problem_workload_1(beta=1., w_norm=0., alpha_0=1., alpha_min=0., alpha
     lambdas = np.concatenate((np.array([0.]), lambdas_0, lambdas_1))
     ws = lambdas
     ss = np.array([1. for i in range(0, n_0 + n_1 + 1)])
-    b = 100
+    b = 10
     utility_type = 'beta-fairness'
     epsilon = 1e-6
     alpha, utility = solve_optimization_problem(ws, ss, b, utility_type, beta=beta, w_norm=w_norm, epsilon=epsilon,
                                                 alpha_0=alpha_0, alpha_min=alpha_min, alpha_max=alpha_max)
-    print('Utility function: {} / beta: {} / alpha: {} / utility: {}'.format(utility_type, beta, alpha, utility))
+    hs_baseline = np.array([0. for _ in range(0, n_0 + n_1 + 1)])
+    utility_baseline = sum([uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs_baseline[i], beta, epsilon) for i in
+                            range(0, len(ws))])
+    print('Utility function: {} / beta: {} / alpha: {} / utility: {} / baseline utility: {}'.
+          format(utility_type, beta, alpha, utility, utility_baseline))
 
 
 if __name__ == "__main__":
-    # solve_problem_workload_0(beta=0.)
-    # solve_problem_workload_1(beta=0.)
+    solve_problem_workload_0(beta=0.)
+    solve_problem_workload_1(beta=0.)
     solve_problem_workload_0(beta=1.)
     solve_problem_workload_1(beta=1.)
+    solve_problem_workload_0(beta=10., alpha_max=1e9)
+    solve_problem_workload_1(beta=10., alpha_max=1e9)

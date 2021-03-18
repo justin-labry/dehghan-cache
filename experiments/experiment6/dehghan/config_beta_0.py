@@ -12,16 +12,16 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 1000                           # Number of contents
-WORKLOAD_N_WARM_UP = 0                      # Number of sessions during warm-up period of simulation
+N_CONTENTS = 100        # Number of contents
+WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
 
 # Number of sessions after warm-up period of simulation
-WORKLOAD_N_MEASURED = 10. * 60. * 60. * 6. + 20. * 60. * 60. * 6.
-WORKLOAD_NAME = 'GROUP-NON-STATIONARY'      # Workload name
-WORKLOAD_TIMES = [0., 21600.]
+WORKLOAD_N_MEASURED = 1. * 60. * 60. * 12. + 4. * 60. * 60. * 12.
+WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
+WORKLOAD_TIMES = [0., 43200.]
 CG_WEIGHTS = [[1., 1.], [1., 1]]
-CG_ALPHAS = [[0.2, 0.2], [0.8, 0.8]]
-CG_RATES = [[3., 7.], [14., 6.]]
+CG_ALPHAS = [[0.8, 0.8], [0.8, 0.8]]
+CG_RATES = [[0.1, 0.9], [3.6, 0.4]]
 CG_NUM = int(len(CG_WEIGHTS[0]))
 CG_SIZE = int(N_CONTENTS / CG_NUM)
 
@@ -74,7 +74,11 @@ CALLBACKS = Experiment6Callbacks                # Callbacks class for logging cu
 # Importance weight for cache cost in performance objective compared to utility
 XI = 0.
 
-PERF_MEASURE_INTERVAL = 60.                                 # Performance measurement interval
+PERF_MEASURE_INTERVAL = 30. * 60.   # Performance measurement interval
+
+# Small instead-of-zero value used for avoiding divide-by-zero error
+CALLBACKS_EPSILON = 1e-6
+
 USE_INFLUXDB_LOG = False                                    # Whether to log experimental results to InfluxDB
 INFLUXDB_HOST = 'localhost'                                 # Host address of InfluxDB
 INFLUXDB_PORT = '8086'                                      # Port address of InfluxDB
@@ -85,8 +89,10 @@ INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 RESULT_OUTPUT_FILE_NAME = 'results_beta_0'                  # Result output file name of callbacks
 WS_GROUPS = None
-REF_OBJECTIVES = [1.9183124082530638, 10.454647559606586]
-STATS_RENEWAL_TIMES = [21600., np.inf]
+OPTIMAL_OBJECTIVES = [0.49227652313667597, 1.9691060925467039]
+BASELINE_OBJECTIVES = [0., 0.]
+ACC_STATS_RENEWAL_TIMES = [43200., np.inf]
+MOVING_AVG_OBJ_RATE = 0.1
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
 ALG_TYPE = 'dual'
@@ -136,7 +142,7 @@ ARRIVAL_STATS_TYPE = 'inter-arrival-time'
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
-ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
+ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 
 ARRIVAL_STATS_LR = 0.01     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type

@@ -1,6 +1,6 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-import experiments.experiment6.dehghan.config_beta_0 as conf
+import experiments.experiment6.dehghan.config_beta_1 as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
@@ -22,6 +22,7 @@ def main():
               'callbacks': conf.CALLBACKS,
               'callbacks_config': {'xi': conf.XI,
                                    'perf_measure_interval': conf.PERF_MEASURE_INTERVAL,
+                                   'epsilon': conf.CALLBACKS_EPSILON,
                                    'use_influxdb_log': conf.USE_INFLUXDB_LOG,
                                    'influxdb_log_config':
                                        {'host': conf.INFLUXDB_HOST,
@@ -33,8 +34,10 @@ def main():
                                    'algorithm': conf.ALG_NAME,
                                    'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME,
                                    'ws_groups': None,
-                                   'ref_objectives': conf.REF_OBJECTIVES,
-                                   'stats_renewal_times': conf.STATS_RENEWAL_TIMES},
+                                   'optimal_objectives': conf.OPTIMAL_OBJECTIVES,
+                                   'baseline_objectives': conf.BASELINE_OBJECTIVES,
+                                   'acc_stats_renewal_times': conf.ACC_STATS_RENEWAL_TIMES,
+                                   'moving_avg_obj_rate': conf.MOVING_AVG_OBJ_RATE},
               'is_reset': conf.IS_RESET,
               'alg_type': conf.ALG_TYPE,
               'utility_type': conf.UTILITY_TYPE,
