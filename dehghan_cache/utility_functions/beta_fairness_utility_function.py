@@ -36,10 +36,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
     def compute_u(self, i: int, x: float) -> float:
         w = self._policy.w(i)
         beta = self._beta
-        if beta == 1.:
-            return w * math.log(x + self._epsilon)
-        else:
-            return w * max(x, self._epsilon) ** (1. - beta) / (1. - beta)
+        return self.compute_u_(w, x, beta, self._epsilon)
 
     @inheritdoc(BaseUtilityFunction)
     def compute_u_prime(self, i: int, x: float) -> float:
@@ -69,12 +66,12 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
         :return: Utility for given w, x, beta and epsilon
         """
 
-        if beta == 1.:
+        if beta == 0:
+            return w * x
+        elif beta == 1.:
             return w * math.log(x + epsilon)
         elif beta > 1:
             return w * epsilon ** (beta - 1.) * (x + epsilon) ** (1. - beta) / (1. - beta)
-        elif beta == 0:
-            return w * x
         else:
             return w * (x + epsilon) ** (1. - beta) / (1. - beta)
 
