@@ -153,6 +153,19 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         w = last_obs[2]
         s = last_obs[3]
         hit = True if last_obs[5] == 1. else False
+        if env_time > self._acc_stats_renewal_times[0]:
+            if self._ws_groups:
+                self._ws_groups.pop(0)
+            if self._optimal_objs:
+                self._optimal_objs.pop(0)
+            if self._baseline_objs:
+                self._baseline_objs.pop(0)
+            self._new_workload = True
+            self._last_stats_renewal_time = self._acc_stats_renewal_times.pop(0)
+            self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
+            self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
+            self._acc_popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
+            self._acc_hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._weights[i] = w
         self._sizes[i] = s
         self._popularities[i] += 1
@@ -168,17 +181,6 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
             logger.debug('last_info={}'.format(last_info))
             if ((int(env_time / self._perf_measure_interval) -
                  int(self._prev_env_time / self._perf_measure_interval)) >= 1.):
-                if env_time > self._acc_stats_renewal_times[0]:
-                    if self._ws_groups:
-                        self._ws_groups.pop(0)
-                    if self._optimal_objs:
-                        self._optimal_objs.pop(0)
-                    if self._baseline_objs:
-                        self._baseline_objs.pop(0)
-                    self._new_workload = True
-                    self._last_stats_renewal_time = self._acc_stats_renewal_times.pop(0)
-                    self._acc_popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
-                    self._acc_hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
                 hs = np.array([float(self._hits[i]) / float(self._popularities[i]) if self._popularities[i] > 0 else 0.
                                for i in range(0, self._policy.n)])
                 acc_hs = np.array([float(self._acc_hits[i]) / float(self._acc_popularities[i])
@@ -248,34 +250,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                     msg += ' / alpha: {}'.format(self._policy._alpha)
                 logger.info(msg)
                 self._episode_step_cnt += 1
-
-                if np.inf < env_time:
-                    xs = range(0, self._policy.n)
-                    pyplot.figure(0)
-                    pyplot.plot(xs, hs, label='Hit probabilities (Avg.: {})'.format(np.mean(hs)))
-                    pyplot.plot(xs, acc_hs, label='Acc. hit probabilities (Avg.: {})'.format(np.mean(acc_hs)))
-                    pyplot.legend(loc='lower left', bbox_to_anchor=(0, 1.02))
-                    pyplot.tight_layout()
-                    pyplot.savefig('hs')
-                    pyplot.figure(1)
-                    pyplot.plot(xs, lambdas, label='Arrival rate (Avg.: {})'.format(np.mean(lambdas)))
-                    pyplot.plot(xs, acc_lambdas, label='Acc. arrival rate (Avg.: {})'.format(np.mean(acc_lambdas)))
-                    pyplot.legend(loc='lower left', bbox_to_anchor=(0, 1.02))
-                    pyplot.tight_layout()
-                    pyplot.savefig('lambdas')
-                    pyplot.figure(2)
-                    us = [uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs[i], self._beta, self._epsilon)
-                          for i in range(0, self._policy.n)]
-                    acc_us = [uf.BetaFairnessUtilityFunction.compute_u_(acc_ws[i], acc_hs[i], self._beta, self._epsilon)
-                              for i in range(0, self._policy.n)]
-                    pyplot.plot(xs, us, label='Utilities (Avg.: {})'.format(np.mean(us)))
-                    pyplot.plot(xs, acc_us, label='Acc. utilities (Avg.: {})'.format(np.mean(acc_us)))
-                    pyplot.plot(xs, self._moving_avg_utilities,
-                                label='Moving avg. utilities (Avg.: {})'.format(np.mean(self._moving_avg_utilities)))
-                    pyplot.legend(loc='lower left', bbox_to_anchor=(0, 1.02))
-                    pyplot.tight_layout()
-                    pyplot.savefig('us')
-
+                self._plot_for_test(env_time, hs, acc_hs, lambdas, acc_lambdas, ws, acc_ws)
                 self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._prev_env_time = env_time
@@ -350,3 +325,31 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         sum_u = np.sum(self._moving_avg_utilities)
         c = compute_c(c_type, c_coeff, b)
         return sum_u - xi * c, sum_u, c
+
+    def _plot_for_test(self, env_time, hs, acc_hs, lambdas, acc_lambdas, ws, acc_ws):
+        if np.inf < env_time:
+            xs = range(0, self._policy.n)
+            pyplot.figure(0)
+            pyplot.plot(xs, hs, label='Hit probabilities (Avg.: {})'.format(np.mean(hs)))
+            pyplot.plot(xs, acc_hs, label='Acc. hit probabilities (Avg.: {})'.format(np.mean(acc_hs)))
+            pyplot.legend(loc='lower left', bbox_to_anchor=(0, 1.02))
+            pyplot.tight_layout()
+            pyplot.savefig('hs')
+            pyplot.figure(1)
+            pyplot.plot(xs, lambdas, label='Arrival rate (Avg.: {})'.format(np.mean(lambdas)))
+            pyplot.plot(xs, acc_lambdas, label='Acc. arrival rate (Avg.: {})'.format(np.mean(acc_lambdas)))
+            pyplot.legend(loc='lower left', bbox_to_anchor=(0, 1.02))
+            pyplot.tight_layout()
+            pyplot.savefig('lambdas')
+            pyplot.figure(2)
+            us = [uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs[i], self._beta, self._epsilon)
+                  for i in range(0, self._policy.n)]
+            acc_us = [uf.BetaFairnessUtilityFunction.compute_u_(acc_ws[i], acc_hs[i], self._beta, self._epsilon)
+                      for i in range(0, self._policy.n)]
+            pyplot.plot(xs, us, label='Utilities (Avg.: {})'.format(np.mean(us)))
+            pyplot.plot(xs, acc_us, label='Acc. utilities (Avg.: {})'.format(np.mean(acc_us)))
+            pyplot.plot(xs, self._moving_avg_utilities,
+                        label='Moving avg. utilities (Avg.: {})'.format(np.mean(self._moving_avg_utilities)))
+            pyplot.legend(loc='lower left', bbox_to_anchor=(0, 1.02))
+            pyplot.tight_layout()
+            pyplot.savefig('us')
