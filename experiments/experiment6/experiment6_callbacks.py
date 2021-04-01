@@ -57,6 +57,8 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._hits = None
         self._acc_popularities = None
         self._acc_hits = None
+        self._total_popularities = None
+        self._total_hits = None
         self._moving_avg_utilities = None
         self._episode_step_cnt = None
         self._hit_prob = None
@@ -74,7 +76,9 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._last_stats_renewal_time = None
         self._objs = None
         self._acc_objs = None
+        self._total_objs = None
         self._moving_avg_objs = None
+        self._mean_objs = None
         self._optimal_objs = None
         self._baseline_objs = None
         self._moving_avg_obj_rate = None
@@ -112,6 +116,8 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._acc_popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._acc_hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
+        self._total_popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
+        self._total_hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._moving_avg_utilities = np.zeros(shape=(self._policy.n,), dtype=np.float)
         self._episode_step_cnt = 0
         self._hit_prob = [0.] * self._policy.n
@@ -131,7 +137,9 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._last_stats_renewal_time = 0.
         self._objs = []
         self._acc_objs = []
+        self._total_objs = []
         self._moving_avg_objs = []
+        self._mean_objs = []
         self._optimal_objs_ = []
         self._baseline_objs_ = []
         self._new_workload = True
@@ -170,8 +178,10 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._sizes[i] = s
         self._popularities[i] += 1
         self._acc_popularities[i] += 1
+        self._total_popularities[i] += 1
         self._hits[i] += 1 if hit else 0
         self._acc_hits[i] += 1 if hit else 0
+        self._total_hits[i] += 1 if hit else 0
 
         # 'last_info == None' means that a step is the first one of episode as a result of gym.reset() of OpenAI Gym
         if last_info is None:
@@ -185,22 +195,28 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                                for i in range(0, self._policy.n)])
                 acc_hs = np.array([float(self._acc_hits[i]) / float(self._acc_popularities[i])
                                    if self._acc_popularities[i] > 0 else 0. for i in range(0, self._policy.n)])
+                total_hs = np.array([float(self._total_hits[i]) / float(self._total_popularities[i])
+                                     if self._total_popularities[i] > 0 else 0. for i in range(0, self._policy.n)])
                 b = last_info['cache_size']
                 cache_used = last_info['cache_used']
                 lambdas = np.array([float(self._popularities[i]) / self._perf_measure_interval
                                     for i in range(0, self._policy.n)])
                 acc_lambdas = np.array([float(self._acc_popularities[i]) / (env_time - self._last_stats_renewal_time)
                                         for i in range(0, self._policy.n)])
+                total_lambdas = np.array([float(self._total_popularities[i]) / env_time
+                                          for i in range(0, self._policy.n)])
                 if self._ws_groups:
-                    ws = acc_ws = np.array(self._ws_groups[0])
+                    ws = acc_ws = total_ws = np.array(self._ws_groups[0])
                 elif self._w_preprocess_type == 'lambda-as-w':
                     ws = lambdas
                     acc_ws = acc_lambdas
+                    total_ws = total_lambdas
                 elif self._w_preprocess_type == 'lambda-weighted':
                     ws = np.array([lambdas[i] * self._weights[i] for i in range(0, self._policy.n)])
                     acc_ws = np.array([acc_lambdas[i] * self._weights[i] for i in range(0, self._policy.n)])
+                    total_ws = np.array([total_lambdas[i] * self._weights[i] for i in range(0, self._policy.n)])
                 else:
-                    ws = acc_ws = self._weights
+                    ws = acc_ws = total_ws = self._weights
                 obj_value, util_value, cache_cost_value = \
                     self._compute_obj_(ws, self._policy.ss, hs, self._policy.n, b, self._xi, self._c_type,
                                        self._c_coeff, self._epsilon)
@@ -210,6 +226,12 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 moving_avg_obj_value, moving_avg_util_value, moving_avg_cache_cost_value = \
                     self._compute_moving_avg_obj(ws, self._policy.ss, hs, self._policy.n, b, self._xi, self._c_type,
                                                  self._c_coeff, self._epsilon)
+                total_obj_value, total_util_value, total_cache_cost_value = \
+                    self._compute_obj_(total_ws, self._policy.ss, total_hs, self._policy.n, b, self._xi, self._c_type,
+                                       self._c_coeff, self._epsilon)
+                prev_mean_obj_value = self._mean_objs[-1] if self._mean_objs else 0.
+                n_objs = float(self._episode_step_cnt)
+                mean_obj_value = n_objs * prev_mean_obj_value / (n_objs + 1.) + obj_value / (n_objs + 1.)
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
@@ -238,7 +260,9 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                     self._influxdb_collect_cnt += 1
                 self._objs.append(obj_value)
                 self._acc_objs.append(acc_obj_value)
+                self._total_objs.append(total_obj_value)
                 self._moving_avg_objs.append(moving_avg_obj_value)
+                self._mean_objs.append(mean_obj_value)
                 if self._optimal_objs:
                     self._optimal_objs_.append(self._optimal_objs[0])
                 if self._baseline_objs:
@@ -279,11 +303,15 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
             self._influxdb_collector.write_points()
         objs = np.array(self._objs)
         acc_objs = np.array(self._acc_objs)
+        total_objs = np.array(self._total_objs)
+        mean_objs = np.array(self._mean_objs)
         moving_objs = np.array(self._moving_avg_objs)
         optimal_objs = np.array(self._optimal_objs_)
         baseline_objs = np.array(self._baseline_objs_)
         np.savez(self._result_output_file_name, objs=objs)
         np.savez(self._result_output_file_name + '_acc', objs=acc_objs)
+        np.savez(self._result_output_file_name + '_total', objs=total_objs)
+        np.savez(self._result_output_file_name + '_mean', objs=mean_objs)
         np.savez(self._result_output_file_name + '_moving', objs=moving_objs)
         np.savez(self._result_output_file_name + '_optimal', objs=optimal_objs)
         np.savez(self._result_output_file_name + '_baseline', objs=baseline_objs)

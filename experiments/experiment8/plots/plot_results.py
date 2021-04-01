@@ -29,16 +29,16 @@ def plot_results_beta_0_s1():
     input_file_baseline = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/results/' +
                            'gns_beta0_s1_baseline.npz')
     input_file_dehghan = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/results/' +
-                          'gns_beta0_s1_acc.npz')
+                          'gns_beta0_s1_total.npz')
     input_file_dehghan_moving = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/' +
-                                 'results/gns_beta0_s1_moving.npz')
+                                 'results/gns_beta0_s1_mean.npz')
     input_file_lfu = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/lfu/results/' +
-                      'gns_beta0_s1_acc.npz')
+                      'gns_beta0_s1_total.npz')
     input_file_lfu_moving = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/lfu/results/' +
-                             'gns_beta0_s1_moving.npz')
+                             'gns_beta0_s1_mean.npz')
     output_file = 'results/beta0_s1.png'
-    labels = ['Theoretic optimal', 'Baseline', 'Dehghan\'s (total-average)', 'Dehghan\'s (moving-average)',
-              'LFU (total-average)', 'LFU (moving-average)']
+    labels = ['Theoretic optimal', 'Baseline', 'Dehghan\'s (total)', 'Dehghan\'s (sliding)',
+              'LFU (total)', 'LFU (sliding)']
     is_log_scale = False
     plot_results([input_file_optimal, input_file_baseline, input_file_dehghan, input_file_dehghan_moving,
                   input_file_lfu, input_file_lfu_moving],
@@ -51,16 +51,16 @@ def plot_results_beta_0_s2():
     input_file_baseline = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/results/' +
                            'gns_beta0_s2_baseline.npz')
     input_file_dehghan = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/results/' +
-                          'gns_beta0_s2_acc.npz')
+                          'gns_beta0_s2_total.npz')
     input_file_dehghan_moving = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/' +
-                                 'results/gns_beta0_s2_moving.npz')
+                                 'results/gns_beta0_s2_mean.npz')
     input_file_lfu = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/lfu/results/' +
-                      'gns_beta0_s2_acc.npz')
+                      'gns_beta0_s2_total.npz')
     input_file_lfu_moving = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/lfu/results/' +
-                             'gns_beta0_s2_moving.npz')
+                             'gns_beta0_s2_mean.npz')
     output_file = 'results/beta0_s2.png'
-    labels = ['Theoretic optimal', 'Baseline', 'Dehghan\'s (total-average)', 'Dehghan\'s (moving-average)',
-              'LFU (total-average)', 'LFU (moving-average)']
+    labels = ['Theoretic optimal', 'Baseline', 'Dehghan\'s (total)', 'Dehghan\'s (sliding)',
+              'LFU (total)', 'LFU (sliding)']
     is_log_scale = False
     plot_results([input_file_optimal, input_file_baseline, input_file_dehghan, input_file_dehghan_moving,
                   input_file_lfu, input_file_lfu_moving],
@@ -73,16 +73,16 @@ def plot_results_beta_0_ns():
     input_file_baseline = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/results/' +
                            'gns_beta0_ns_baseline.npz')
     input_file_dehghan = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/results/' +
-                          'gns_beta0_ns_acc.npz')
+                          'gns_beta0_ns_total.npz')
     input_file_dehghan_moving = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/dehghan/' +
-                                 'results/gns_beta0_ns_moving.npz')
+                                 'results/gns_beta0_ns_mean.npz')
     input_file_lfu = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/lfu/results/' +
-                      'gns_beta0_ns_acc.npz')
+                      'gns_beta0_ns_total.npz')
     input_file_lfu_moving = ('/home/sjshin/programming/python/dehghan-cache/experiments/experiment8/lfu/results/' +
-                             'gns_beta0_ns_moving.npz')
+                             'gns_beta0_ns_mean.npz')
     output_file = 'results/beta0_ns.png'
-    labels = ['Theoretic optimal', 'Baseline', 'Dehghan\'s (total-average)', 'Dehghan\'s (moving-average)',
-              'LFU (total-average)', 'LFU (moving-average)']
+    labels = ['Theoretic optimal', 'Baseline', 'Dehghan\'s (total)', 'Dehghan\'s (sliding)',
+              'LFU (total)', 'LFU (sliding)']
     is_log_scale = False
     plot_results([input_file_optimal, input_file_baseline, input_file_dehghan, input_file_dehghan_moving,
                   input_file_lfu, input_file_lfu_moving],
