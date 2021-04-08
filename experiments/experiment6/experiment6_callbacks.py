@@ -161,19 +161,6 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         w = last_obs[2]
         s = last_obs[3]
         hit = True if last_obs[5] == 1. else False
-        if env_time > self._acc_stats_renewal_times[0]:
-            if self._ws_groups:
-                self._ws_groups.pop(0)
-            if self._optimal_objs:
-                self._optimal_objs.pop(0)
-            if self._baseline_objs:
-                self._baseline_objs.pop(0)
-            self._new_workload = True
-            self._last_stats_renewal_time = self._acc_stats_renewal_times.pop(0)
-            self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
-            self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
-            self._acc_popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
-            self._acc_hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._weights[i] = w
         self._sizes[i] = s
         self._popularities[i] += 1
@@ -232,6 +219,12 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 prev_mean_obj_value = self._mean_objs[-1] if self._mean_objs else 0.
                 n_objs = float(self._episode_step_cnt)
                 mean_obj_value = n_objs * prev_mean_obj_value / (n_objs + 1.) + obj_value / (n_objs + 1.)
+
+                if self._optimal_objs[0] < moving_avg_obj_value:
+                    print('')
+                if self._baseline_objs[0] > acc_obj_value:
+                    print('')
+
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
@@ -277,6 +270,19 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 self._plot_for_test(env_time, hs, acc_hs, lambdas, acc_lambdas, ws, acc_ws)
                 self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
                 self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
+        if env_time > self._acc_stats_renewal_times[0]:
+            if self._ws_groups:
+                self._ws_groups.pop(0)
+            if self._optimal_objs:
+                self._optimal_objs.pop(0)
+            if self._baseline_objs:
+                self._baseline_objs.pop(0)
+            self._new_workload = True
+            self._last_stats_renewal_time = self._acc_stats_renewal_times.pop(0)
+            self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
+            self._hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
+            self._acc_popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
+            self._acc_hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._prev_env_time = env_time
 
     @inheritdoc(DehghanCacheCallbacks)
