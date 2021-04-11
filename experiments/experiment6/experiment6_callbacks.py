@@ -219,12 +219,6 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 prev_mean_obj_value = self._mean_objs[-1] if self._mean_objs else 0.
                 n_objs = float(self._episode_step_cnt)
                 mean_obj_value = n_objs * prev_mean_obj_value / (n_objs + 1.) + obj_value / (n_objs + 1.)
-
-                if self._optimal_objs[0] < moving_avg_obj_value:
-                    print('')
-                if self._baseline_objs[0] > acc_obj_value:
-                    print('')
-
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
