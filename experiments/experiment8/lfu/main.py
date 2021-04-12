@@ -1,6 +1,6 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-import experiments.experiment8.lfu.config_gns_beta0_ns as conf
+import experiments.experiment8.lfu.config_gns_beta0_s2 as conf
 import ray
 
 from dehghan_cache.dummy_cache_agent import DummyCacheAgent
