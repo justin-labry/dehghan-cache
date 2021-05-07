@@ -27,7 +27,9 @@ logger = logging.getLogger(__name__)
 DEFAULT_CONFIG = with_common_config({
     'num_workers': 0,
     "rollout_fragment_length": 1,
-    "train_batch_size": 1,
+    'train_batch_size': 1,
+    'framework': 'torch',
+    'clip_actions': False,
     'callbacks': None,              # Callbacks class for logging custom performance metrics
     'callbacks_config': None,       # Configs for callbacks
     "checkpoint_json_indent": 4,    # Number of indentation of JSON document for checkpoint
@@ -155,19 +157,13 @@ def execution_plan(workers: WorkerSet, config: dict):
 
 DehghanCacheAgent = build_trainer(
     name="DehghanCache",
-    default_policy=DehghanCachePolicy,
     default_config=DEFAULT_CONFIG,
     validate_config=validate_config,
-    get_initial_state=None,
+    default_policy=DehghanCachePolicy,
     get_policy_class=None,
+    validate_env=None,
     before_init=None,
-    make_workers=None,
-    make_policy_optimizer=None,
     after_init=None,
-    before_train_step=None,
-    after_optimizer_step=None,
-    after_train_result=None,
-    collect_metrics_fn=None,
     before_evaluate_fn=None,
     mixins=[],
     execution_plan=execution_plan)

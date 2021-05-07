@@ -179,7 +179,7 @@ class DehghanCachePolicy(Policy):
         "f2": [BATCH_SIZE, ...]}
         """
 
-        actions = []
+        actions_ = []
         for obs, info in zip(obs_batch, info_batch):
             env_time = obs[0]
             i = int(obs[1])
@@ -199,7 +199,9 @@ class DehghanCachePolicy(Policy):
             self._w_sum = np.sum(self._ws)
             t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
             self._prev_env_time = env_time
-            actions.append((np.array(t, dtype=np.float), np.array(self._b, dtype=np.uint32)))
+            actions_.append((t, self._b))
+        actions = np.empty((1, len(actions_)), dtype=object)
+        actions[0, :] = actions_
         return actions, [], {}
 
     @override(Policy)
