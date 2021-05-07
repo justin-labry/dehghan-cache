@@ -12,16 +12,21 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100        # Number of contents
+# N_CONTENTS = 100        # Number of contents
+N_CONTENTS = 1000        # Number of contents
 WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
 
 # Number of sessions after warm-up period of simulation
-WORKLOAD_N_MEASURED = 2. * 60. * 30. * 100.
+# WORKLOAD_N_MEASURED = 2. * 60. * 30. * 100.
+WORKLOAD_N_MEASURED = 2. * 60. * 60. * 300.
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
 WORKLOAD_TIMES = [0.]
-CG_WEIGHTS = [[1., 1.]]
-CG_ALPHAS = [[0.8, 0.8]]
-CG_RATES = [[1.8, 0.2]]
+# CG_WEIGHTS = [[1., 1.]]
+CG_WEIGHTS = [[2., 1.]]
+# CG_ALPHAS = [[0.8, 0.8]]
+CG_ALPHAS = [[0.8, 0.7]]
+# CG_RATES = [[1.8, 0.2]]
+CG_RATES = [[1.5, 0.5]]
 CG_NUM = int(len(CG_WEIGHTS[0]))
 CG_SIZE = int(N_CONTENTS / CG_NUM)
 
@@ -49,7 +54,8 @@ for i, g in enumerate(SUB_WORKLOAD_GROUPS):
     SUB_WORKLOAD_RATES[g] = list(CG_RATES_TR[i])
     SUB_WORKLOAD_ARRIVAL_TYPES[g] = 'Weibull'
     SUB_WORKLOAD_KS[g] = [1.]
-CACHE_RATIO = 0.1   # Ratio of cache per number of contents
+# CACHE_RATIO = 0.1   # Ratio of cache per number of contents
+CACHE_RATIO = 0.05   # Ratio of cache per number of contents
 
 # Size of sliding time window within which the hit probabilities are computed
 TAU = 1.
@@ -121,7 +127,8 @@ LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in th
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
 # environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w. Default is
 # 'none'
-W_PREPROCESS_TYPE = 'lambda-as-w'
+# W_PREPROCESS_TYPE = 'lambda-as-w'
+W_PREPROCESS_TYPE = 'lambda-weighted'
 
 EPSILON = 1e-6      # Small instead-of-zero value used for avoiding divide-by-zero error
 
