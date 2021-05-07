@@ -1,6 +1,6 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-import experiments.experiment8.dehghan.config_gns_beta1_ns as conf
+import experiments.experiment8.dehghan.config_gns_beta0_s2 as conf
 import ray
 
 from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
