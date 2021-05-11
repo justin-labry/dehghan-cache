@@ -140,11 +140,6 @@ class DehghanCachePolicy(Policy):
             'dual': lambda env_time, i, hit: self._compute_action_dual(env_time, i),
             'primal-dual': lambda env_time, i, hit: self._compute_action_primal_dual(env_time, i, hit)
         }
-        self._learn_one_step = {    # Dictionary for branching in self._learn_on_batch()
-            'primal': lambda: None,
-            'dual': lambda: self._learn_alpha(),
-            'primal-dual': lambda: self._learn_alpha(),
-        }
         self._ws[0] = self._ss[0] = self._hs[0] = self._rs[0] = self._ts[0] = self._ks[0] = 0.
         self._w_sum = np.sum(self._ws)
         super().__init__(observation_space, action_space, config)
@@ -198,7 +193,6 @@ class DehghanCachePolicy(Policy):
             self._ss[i] = s
             self._w_sum = np.sum(self._ws)
             t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
-            self._prev_env_time = env_time
             actions_.append((t, self._b))
         actions = np.empty((1, len(actions_)), dtype=object)
         actions[0, :] = actions_
@@ -213,8 +207,8 @@ class DehghanCachePolicy(Policy):
         """
 
         observations = sample_batch[SampleBatch.CUR_OBS]
-        for _ in observations:
-            self._learn_one_step[self._alg_type]()
+        for obs in observations:
+            self._learn_one_step(obs)
         return {}
 
     @override(Policy)
@@ -383,11 +377,6 @@ class DehghanCachePolicy(Policy):
                 'dual': lambda env_time, i, hit: self._compute_action_dual(env_time, i),
                 'primal-dual': lambda env_time, i, hit: self._compute_action_primal_dual(env_time, i, hit)
             }
-            self._learn_one_step = {  # Dictionary for branching in self._learn_on_batch()
-                'primal': lambda: None,
-                'dual': lambda: self._learn_alpha(),
-                'primal-dual': lambda: self._learn_alpha(),
-            }
             self._prev_env_time = 0.
 
     @override(Policy)
@@ -518,10 +507,6 @@ class DehghanCachePolicy(Policy):
 
         self._hs[i] = self._compute_h(i)  # Hit probability of content i
         self._rs[i] = self._hs[i] / self._estimate_lambda(i)
-        if self._is_elastic_b:
-            if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
-                                                  int(self._prev_env_time / self._b_update_interval) >= 1.)):
-                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref. 1
         return self._ts[i], self._b
 
     def _compute_action_dual(self, env_time, i):
@@ -569,6 +554,10 @@ class DehghanCachePolicy(Policy):
         :return: Tuple of TTL for content i and cache size
         """
 
+        if self._is_elastic_b:
+            if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
+                                                  int(self._prev_env_time / self._b_update_interval) >= 1.)):
+                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref.
         s = self._ss[i]
         t = self._ts[i]
         alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref. 1.
@@ -584,23 +573,30 @@ class DehghanCachePolicy(Policy):
             self._ts[i] = t + delta
             # self._ts[i] = t + lambda_ / max(alpha * self._ss[i], self._epsilon)
         self._hs[i] = self._compute_h(i)    # Hit probability of content i
-        if self._is_elastic_b:
-            if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
-                                                  int(self._prev_env_time / self._b_update_interval) >= 1.)):
-                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref.
         return self._ts[i], self._b
 
-    def _learn_alpha(self):
-        """Learns Lagrange multiplier alpha through the gradient ascent algorithm in Section VII-A and VII-C of the ref.
+    def _learn_one_step(self, obs):
+        """updates cache size and Lagrange multiplier alpha. Alpha is learned through the gradient ascent algorithm in
+        Section VII-A and VII-C of the ref.
+
+        :param obs: Observation environment
         """
 
-        b = self._b                         # Cache size
-        alpha = self._alpha                 # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
-        gamma = self._gamma                 # Update rate for Lagrange multiplier
-        b_c = np.sum(self._ss * self._hs)   # B_{c} in Section VII-A and VII-C of the ref. 1.
+        env_time = obs[0]
+        if self._is_elastic_b:
 
-        # Gradient ascent control for alpha (See Section VII-A and VII-C in the ref.)
-        self._alpha = max(0., alpha + gamma * (b_c - b))
+            if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
+                                                  int(self._prev_env_time / self._b_update_interval) >= 1.)):
+                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref. 1
+        if self._alg_type != 'primal':
+            b = self._b  # Cache size
+            alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
+            gamma = self._gamma  # Update rate for Lagrange multiplier
+            b_c = np.sum(self._ss * self._hs)  # B_{c} in Section VII-A and VII-C of the ref. 1.
+
+            # Gradient ascent control for alpha (See Section VII-A and VII-C in the ref.)
+            self._alpha = max(0., alpha + gamma * (b_c - b))
+        self._prev_env_time = env_time
 
     def _compute_h(self, i: int) -> float:
         """Computes hit probability of content i

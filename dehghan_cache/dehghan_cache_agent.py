@@ -78,7 +78,7 @@ DEFAULT_CONFIG = with_common_config({
 
     # Whether cache size is elastic or not. True means 'elastic', and False means 'fixed'. If cache size is elastic,
     # agent control not only TTL values, but also cache size. If it is fixed, agent controls only TTL values
-    'is_elastic_b': True,
+    'is_elastic_b': False,
 
     # Cache size update interval. 0 means that cache size is updated for each action. This setting is effective when
     # is_elastic_b parameter is True
@@ -106,6 +106,8 @@ def validate_config(config: dict):
     config['rollout_fragment_length'] = 1
     config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
+    config['framework'] = 'torch'
+    config['clip_actions'] = False
     config['alg_type'] = config['alg_type'].lower()
     config['utility_type'] = config['utility_type'].lower()
     config['utility_config']['input'] = config['utility_config']['input'].lower()
