@@ -36,8 +36,8 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         'algorithm': 'dehghan',
         'result_output_file_name': 'results',  # Result output file name of callbacks
         'ws_groups': None,
-        'optimal_objectives': None,
-        'baseline_objectives': None,
+        'optimal_utilities': None,
+        'baseline_utilities': None,
         'acc_stats_renewal_times': [np.inf],
         'moving_avg_obj_rate': 0.001
     }
@@ -75,15 +75,25 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._acc_stats_renewal_times = None
         self._last_stats_renewal_time = None
         self._objs = None
+        self._us = None
+        self._cs = None
         self._acc_objs = None
+        self._acc_us = None
+        self._acc_cs = None
         self._total_objs = None
+        self._total_us = None
+        self._total_cs = None
         self._moving_avg_objs = None
+        self._moving_avg_us = None
+        self._moving_avg_cs = None
         self._mean_objs = None
-        self._optimal_objs = None
-        self._baseline_objs = None
+        self._mean_us = None
+        self._mean_cs = None
+        self._optimal_utilities = None
+        self._baseline_utilities = None
         self._moving_avg_obj_rate = None
-        self._optimal_objs_ = None
-        self._baseline_objs_ = None
+        self._optimal_utilities_ = None
+        self._baseline_utilities_ = None
         self._new_workload = None
 
     def __del__(self):
@@ -130,18 +140,28 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._epsilon = self._policy.config['callbacks_config']['epsilon']
         self._result_output_file_name = self._policy.config['callbacks_config']['result_output_file_name']
         self._ws_groups = self._policy.config['callbacks_config']['ws_groups']
-        self._optimal_objs = self._policy.config['callbacks_config']['optimal_objectives']
-        self._baseline_objs = self._policy.config['callbacks_config']['baseline_objectives']
+        self._optimal_utilities = self._policy.config['callbacks_config']['optimal_utilities']
+        self._baseline_utilities = self._policy.config['callbacks_config']['baseline_utilities']
         self._acc_stats_renewal_times = self._policy.config['callbacks_config']['acc_stats_renewal_times']
         self._moving_avg_obj_rate = self._policy.config['callbacks_config']['moving_avg_obj_rate']
         self._last_stats_renewal_time = 0.
         self._objs = []
+        self._us = []
+        self._cs = []
         self._acc_objs = []
+        self._acc_us = []
+        self._acc_cs = []
         self._total_objs = []
+        self._total_us = []
+        self._total_cs = []
         self._moving_avg_objs = []
+        self._moving_avg_us = []
+        self._moving_avg_cs = []
         self._mean_objs = []
-        self._optimal_objs_ = []
-        self._baseline_objs_ = []
+        self._mean_us = []
+        self._mean_cs = []
+        self._optimal_utilities_ = []
+        self._baseline_utilities_ = []
         self._new_workload = True
         episode.user_data['obj_value'] = []
         episode.user_data['util_value'] = []
@@ -217,8 +237,13 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                     self._compute_obj_(total_ws, self._policy.ss, total_hs, self._policy.n, b, float(cache_used),
                                        self._xi, self._c_type, self._c_coeff, self._epsilon)
                 prev_mean_obj_value = self._mean_objs[-1] if self._mean_objs else 0.
+                prev_mean_util_value = self._mean_us[-1] if self._mean_us else 0.
+                prev_mean_cache_cost_value = self._mean_cs[-1] if self._mean_cs else 0.
                 n_objs = float(self._episode_step_cnt)
                 mean_obj_value = n_objs * prev_mean_obj_value / (n_objs + 1.) + obj_value / (n_objs + 1.)
+                mean_util_value = n_objs * prev_mean_util_value / (n_objs + 1.) + util_value / (n_objs + 1.)
+                mean_cache_cost_value = (n_objs * prev_mean_cache_cost_value / (n_objs + 1.) +
+                                         cache_cost_value / (n_objs + 1.))
                 avg_hit_prob = self._compute_avg_hit_prob()
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
@@ -246,14 +271,24 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                                     .format(episode.episode_id, self._episode_step_cnt))
                     self._influxdb_collect_cnt += 1
                 self._objs.append(obj_value)
+                self._us.append(util_value)
+                self._cs.append(cache_cost_value)
                 self._acc_objs.append(acc_obj_value)
+                self._acc_us.append(acc_util_value)
+                self._acc_cs.append(acc_cache_cost_value)
                 self._total_objs.append(total_obj_value)
+                self._total_us.append(total_util_value)
+                self._total_cs.append(total_cache_cost_value)
                 self._moving_avg_objs.append(moving_avg_obj_value)
+                self._moving_avg_us.append(moving_avg_util_value)
+                self._moving_avg_cs.append(moving_avg_cache_cost_value)
                 self._mean_objs.append(mean_obj_value)
-                if self._optimal_objs:
-                    self._optimal_objs_.append(self._optimal_objs[0])
-                if self._baseline_objs:
-                    self._baseline_objs_.append(self._baseline_objs[0])
+                self._mean_us.append(mean_util_value)
+                self._mean_cs.append(mean_cache_cost_value)
+                if self._optimal_utilities:
+                    self._optimal_utilities_.append(self._optimal_utilities[0])
+                if self._baseline_utilities:
+                    self._baseline_utilities_.append(self._baseline_utilities[0])
                 msg = ('Step {} - time: {} / objective: {} / accumulated objective: {} / moving average objective: {} '
                        '/ cache usage: {}'.format(self._episode_step_cnt, env_time, obj_value, acc_obj_value,
                                                   moving_avg_obj_value, cache_used))
@@ -267,10 +302,10 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         if env_time > self._acc_stats_renewal_times[0]:
             if self._ws_groups:
                 self._ws_groups.pop(0)
-            if self._optimal_objs:
-                self._optimal_objs.pop(0)
-            if self._baseline_objs:
-                self._baseline_objs.pop(0)
+            if self._optimal_utilities:
+                self._optimal_utilities.pop(0)
+            if self._baseline_utilities:
+                self._baseline_utilities.pop(0)
             self._new_workload = True
             self._last_stats_renewal_time = self._acc_stats_renewal_times.pop(0)
             self._popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
@@ -302,19 +337,39 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         if self._use_influxdb_log:
             self._influxdb_collector.write_points()
         objs = np.array(self._objs)
+        us = np.array(self._us)
+        cs = np.array(self._cs)
         acc_objs = np.array(self._acc_objs)
+        acc_us = np.array(self._acc_us)
+        acc_cs = np.array(self._acc_cs)
         total_objs = np.array(self._total_objs)
+        total_us = np.array(self._total_us)
+        total_cs = np.array(self._total_cs)
         mean_objs = np.array(self._mean_objs)
+        mean_us = np.array(self._mean_us)
+        mean_cs = np.array(self._mean_cs)
         moving_objs = np.array(self._moving_avg_objs)
-        optimal_objs = np.array(self._optimal_objs_)
-        baseline_objs = np.array(self._baseline_objs_)
-        np.savez(self._result_output_file_name, objs=objs)
-        np.savez(self._result_output_file_name + '_acc', objs=acc_objs)
-        np.savez(self._result_output_file_name + '_total', objs=total_objs)
-        np.savez(self._result_output_file_name + '_mean', objs=mean_objs)
-        np.savez(self._result_output_file_name + '_moving', objs=moving_objs)
-        np.savez(self._result_output_file_name + '_optimal', objs=optimal_objs)
-        np.savez(self._result_output_file_name + '_baseline', objs=baseline_objs)
+        moving_us = np.array(self._moving_avg_us)
+        moving_cs = np.array(self._moving_avg_cs)
+        optimal_utilities = np.array(self._optimal_utilities_)
+        baseline_utilities = np.array(self._baseline_utilities_)
+        np.savez(self._result_output_file_name + '_objs', objs=objs)
+        np.savez(self._result_output_file_name + '_utilities', objs=us)
+        np.savez(self._result_output_file_name + '_cache_costs', objs=cs)
+        np.savez(self._result_output_file_name + '_acc_objs', objs=acc_objs)
+        np.savez(self._result_output_file_name + '_acc_utilities', objs=acc_us)
+        np.savez(self._result_output_file_name + '_acc_cache_costs', objs=acc_cs)
+        np.savez(self._result_output_file_name + '_total_objs', objs=total_objs)
+        np.savez(self._result_output_file_name + '_total_utilities', objs=total_us)
+        np.savez(self._result_output_file_name + '_total_cache_costs', objs=total_cs)
+        np.savez(self._result_output_file_name + '_mean_objs', objs=mean_objs)
+        np.savez(self._result_output_file_name + '_mean_utilities', objs=mean_us)
+        np.savez(self._result_output_file_name + '_mean_cache_costs', objs=mean_cs)
+        np.savez(self._result_output_file_name + '_moving_objs', objs=moving_objs)
+        np.savez(self._result_output_file_name + '_moving_utilities', objs=moving_us)
+        np.savez(self._result_output_file_name + '_moving_cache_costs', objs=moving_cs)
+        np.savez(self._result_output_file_name + '_optimal_utilities', objs=optimal_utilities)
+        np.savez(self._result_output_file_name + '_baseline_utilities', objs=baseline_utilities)
 
     def _compute_obj_(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b: float, cache_used: float,
                       xi: float = 0., c_type: str = 'linear', c_coeff: float = 0.01, epsilon: float = 1e-6):

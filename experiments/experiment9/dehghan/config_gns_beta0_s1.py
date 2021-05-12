@@ -16,7 +16,7 @@ N_CONTENTS = 100        # Number of contents
 WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
 
 # Number of sessions after warm-up period of simulation
-WORKLOAD_N_MEASURED = 1. * 60. * 30. * 100.
+WORKLOAD_N_MEASURED = 1. * 60. * 30. * 25.
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
 WORKLOAD_TIMES = [0.]
 CG_WEIGHTS = [[1., 1.]]
@@ -89,8 +89,8 @@ INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_s1'            # Result output file name of callbacks
 WS_GROUPS = None
-OPTIMAL_OBJECTIVES = [0.49227652313667597]
-BASELINE_OBJECTIVES = [0.]
+OPTIMAL_UTILITIES = [0.49227652313667597]
+BASELINE_UTILITIES = [0.]
 ACC_STATS_RENEWAL_TIMES = [np.inf]
 MOVING_AVG_OBJ_RATE = 0.01
 
