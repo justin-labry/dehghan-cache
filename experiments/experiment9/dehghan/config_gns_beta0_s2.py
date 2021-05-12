@@ -3,6 +3,7 @@
 import numpy as np
 
 from collections import deque
+from experiments.util import make_repeated_workload_spec
 from experiments.experiment6.experiment6_callbacks import Experiment6Callbacks
 from icarus.util import Tree
 
@@ -12,50 +13,33 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-# N_CONTENTS = 100        # Number of contents
-N_CONTENTS = 1000        # Number of contents
-WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
-
-# Number of sessions after warm-up period of simulation
-# WORKLOAD_N_MEASURED = 2. * 60. * 30. * 100.
-WORKLOAD_N_MEASURED = 2. * 60. * 60. * 300.
+N_CONTENTS = 100                        # Number of contents
+WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
-WORKLOAD_TIMES = [0.]
-# CG_WEIGHTS = [[1., 1.]]
-CG_WEIGHTS = [[2., 1.]]
-# CG_ALPHAS = [[0.8, 0.8]]
-CG_ALPHAS = [[0.8, 0.7]]
-# CG_RATES = [[1.8, 0.2]]
-CG_RATES = [[1.5, 0.5]]
-CG_NUM = int(len(CG_WEIGHTS[0]))
+CG_NUM = 2
 CG_SIZE = int(N_CONTENTS / CG_NUM)
-
+DURATION = 60. * 30. * 10.
 SUB_WORKLOAD_GROUPS = [str(i) for i in list(range(0, CG_NUM))]  # Names of sub-workload groups
-SUB_WORKLOAD_CONTENTS = {}  # Dictionary of contents that belong to each sub-workload group
-SUB_WORKLOAD_TIMES = {}     # Dictionary of times when the characteristics of each sub-workload group changes
-SUB_WORKLOAD_WEIGHTS = {}   # Dictionary of content weights changing spec of each sub-workload group
-SUB_WORKLOAD_ALPHAS = {}    # Dictionary of alpha parameters changing spec of each sub-workload group
-SUB_WORKLOAD_BETAS = {}     # Dictionary of beta parameters changing spec of each sub-workload group
-SUB_WORKLOAD_RATES = {}     # Dictionary of rate parameters changing spec of each sub-workload group
-SUB_WORKLOAD_KS = {}        # Dictionary of k parameters changing spec of each sub-workload group
-
-# Dictionary of arrival types of each sub-workload group: 'Poisson' and 'Weibull'
-SUB_WORKLOAD_ARRIVAL_TYPES = {}
-
-CG_WEIGHTS_TR = list(zip(*CG_WEIGHTS))
-CG_ALPHAS_TR = list(zip(*CG_ALPHAS))
-CG_RATES_TR = list(zip(*CG_RATES))
-for i, g in enumerate(SUB_WORKLOAD_GROUPS):
-    SUB_WORKLOAD_CONTENTS[g] = list(range(i * CG_SIZE + 1, (i + 1) * CG_SIZE + 1))
-    SUB_WORKLOAD_TIMES[g] = WORKLOAD_TIMES
-    SUB_WORKLOAD_WEIGHTS[g] = list(CG_WEIGHTS_TR[i])
-    SUB_WORKLOAD_ALPHAS[g] = list(CG_ALPHAS_TR[i])
-    SUB_WORKLOAD_BETAS[g] = [0.]
-    SUB_WORKLOAD_RATES[g] = list(CG_RATES_TR[i])
-    SUB_WORKLOAD_ARRIVAL_TYPES[g] = 'Weibull'
-    SUB_WORKLOAD_KS[g] = [1.]
-# CACHE_RATIO = 0.1   # Ratio of cache per number of contents
-CACHE_RATIO = 0.05   # Ratio of cache per number of contents
+SUB_WORKLOAD_SPECS = dict()
+SUB_WORKLOAD_SPECS['0'] = {'contents': list(range(0 * CG_SIZE + 1, (0 + 1) * CG_SIZE + 1)),
+                           'times': [DURATION],
+                           'weights': [1.],
+                           'alphas': [0.8],
+                           'betas': [0.],
+                           'rates': [1.8],
+                           'arrival_type': 'Weibull',
+                           'ks': [1.],
+                           'repeat': 1}
+SUB_WORKLOAD_SPECS['1'] = {'contents': list(range(1 * CG_SIZE + 1, (1 + 1) * CG_SIZE + 1)),
+                           'times': [DURATION],
+                           'weights': [1.],
+                           'alphas': [0.8],
+                           'betas': [0.],
+                           'rates': [0.2],
+                           'arrival_type': 'Weibull',
+                           'ks': [1.],
+                           'repeat': 1}
+CACHE_RATIO = 0.1   # Ratio of cache per number of contents
 
 # Size of sliding time window within which the hit probabilities are computed
 TAU = 1.
@@ -74,7 +58,6 @@ CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO      # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
-TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED   # Number of timesteps per iteration
 CALLBACKS = Experiment6Callbacks                # Callbacks class for logging custom performance metrics
 
 # Importance weight for cache cost in performance objective compared to utility
@@ -127,8 +110,7 @@ LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in th
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
 # environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w. Default is
 # 'none'
-# W_PREPROCESS_TYPE = 'lambda-as-w'
-W_PREPROCESS_TYPE = 'lambda-weighted'
+W_PREPROCESS_TYPE = 'lambda-as-w'
 
 EPSILON = 1e-6      # Small instead-of-zero value used for avoiding divide-by-zero error
 
@@ -183,24 +165,30 @@ experiment['workload']['n_contents'] = N_CONTENTS   # Number of contents
 # Number of sessions during warm-up period of simulation. '0' means there is no warm-up period
 experiment['workload']['n_warmup'] = WORKLOAD_N_WARM_UP
 
-# Number of sessions after warm-up period of simulation. The number should be at least (workload_rate * strategy_t)
-experiment['workload']['n_measured'] = WORKLOAD_N_MEASURED
-
 experiment['workload']['sub_workload_groups'] = SUB_WORKLOAD_GROUPS     # Names of sub-workload groups
 
 # Parameters of sub-workload groups
+max_duration_sum = 0.
+mean_rate_sum = 0.
 for g in SUB_WORKLOAD_GROUPS:
-    experiment['workload'][g]['contents'] = SUB_WORKLOAD_CONTENTS[g]
-    experiment['workload'][g]['times'] = SUB_WORKLOAD_TIMES[g]
-    experiment['workload'][g]['weights'] = SUB_WORKLOAD_WEIGHTS[g]
-    experiment['workload'][g]['alphas'] = SUB_WORKLOAD_ALPHAS[g]
-    experiment['workload'][g]['betas'] = SUB_WORKLOAD_BETAS[g]
-    experiment['workload'][g]['rates'] = SUB_WORKLOAD_RATES[g]
-    experiment['workload'][g]['arrival_type'] = SUB_WORKLOAD_ARRIVAL_TYPES[g]
-    experiment['workload'][g]['ks'] = SUB_WORKLOAD_KS[g]
+    sub_workload_spec, duration_sum, arrival_sum = make_repeated_workload_spec(SUB_WORKLOAD_SPECS[g])
+    experiment['workload'][g]['contents'] = sub_workload_spec['contents']
+    experiment['workload'][g]['times'] = sub_workload_spec['times']
+    experiment['workload'][g]['weights'] = sub_workload_spec['weights']
+    experiment['workload'][g]['alphas'] = sub_workload_spec['alphas']
+    experiment['workload'][g]['betas'] = sub_workload_spec['betas']
+    experiment['workload'][g]['rates'] = sub_workload_spec['rates']
+    experiment['workload'][g]['arrival_type'] = sub_workload_spec['arrival_type']
+    experiment['workload'][g]['ks'] = sub_workload_spec['ks']
+    mean_rate = arrival_sum / duration_sum
+    max_duration_sum = max(max_duration_sum, duration_sum)
+    mean_rate_sum += mean_rate
 
-experiment['content_placement']['name'] = 'UNIFORM'     # Specifies content source deployment
-experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placement
+WORKLOAD_N_MEASURED = int(max_duration_sum * mean_rate_sum)
+TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED               # Number of timesteps per iteration
+experiment['workload']['n_measured'] = WORKLOAD_N_MEASURED  # Number of sessions after warm-up period of simulation
+experiment['content_placement']['name'] = 'UNIFORM'         # Specifies content source deployment
+experiment['cache_placement']['name'] = 'UNIFORM'           # Specifies cache placement
 
 # Size of cache in each node. If experiment['workload']['n_contents'] == 100 and
 # experiment['cache_placement']['network_cache'] == 0.05, the cache size of each node becomes 5
