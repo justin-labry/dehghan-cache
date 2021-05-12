@@ -16,7 +16,7 @@ N_CONTENTS = 100        # Number of contents
 WORKLOAD_N_WARM_UP = 0  # Number of sessions during warm-up period of simulation
 
 # Number of sessions after warm-up period of simulation
-WORKLOAD_N_MEASURED = 1. * 60. * 30. * 25.
+WORKLOAD_N_MEASURED = 1. * 60. * 30. * 100.
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
 WORKLOAD_TIMES = [0.]
 CG_WEIGHTS = [[1., 1.]]
