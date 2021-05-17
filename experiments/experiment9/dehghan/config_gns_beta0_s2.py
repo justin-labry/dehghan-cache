@@ -54,7 +54,7 @@ TTLSIM_CONFIG_PATH = 'config_gns_beta0_s2.py'   # Config file name for icarus-si
 ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
 TTL_MAX = np.inf                                # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                        # Maximum content ID
-CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO      # Maximum cache size
+CACHE_SIZE_MAX = CONTENT_MAX                    # Maximum cache size
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
