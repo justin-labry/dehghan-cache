@@ -83,6 +83,7 @@ class DehghanCachePolicy(Policy):
         self._ts = np.ones(shape=(self._n,), dtype=np.float) * config['t_0']        # TTL vector
         self._ks = np.ones(shape=(self._n,), dtype=np.float) * config['lr_k']       # TTL update rate vector
         self._b = config['b_0']                                                     # Initial cache size
+        self._b_star = self._b                                                      # Cache size
 
         # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
         self._c_type = config['c_type']
@@ -192,8 +193,8 @@ class DehghanCachePolicy(Policy):
                 self._ws[i] = w
             self._ss[i] = s
             self._w_sum = np.sum(self._ws)
-            t, b = self._compute_action[self._alg_type](env_time, i, hit=hit)
-            actions_.append((t, self._b))
+            t, b_star = self._compute_action[self._alg_type](env_time, i, hit=hit)
+            actions_.append((t, self._b_star))
         actions = np.empty((1, len(actions_)), dtype=object)
         actions[0, :] = actions_
         return actions, [], {}
@@ -219,14 +220,14 @@ class DehghanCachePolicy(Policy):
         lagrange multiplier (_alpha)
         """
 
-        return self._ws, self._ss, self._hs, self._rs, self._ts, self._ks, self._b, self._alpha
+        return self._ws, self._ss, self._hs, self._rs, self._ts, self._ks, self._b, self._b_star, self._alpha
 
     @override(Policy)
     def set_weights(self, weights: tuple):
         """Sets model weights (current state values of control algorithm)
 
-        :param weights: Tuple of current state vectors of contents (_ws, _ss, _hs, _ts, _ks), cache size (_b), and
-        Lagrange multiplier (_alpha)
+        :param weights: Tuple of current state vectors of contents (_ws, _ss, _hs, _ts, _ks), initial cache size (_b),
+        cache size (_b_star) and Lagrange multiplier (_alpha)
         """
 
         self._ws = weights[0]
@@ -236,7 +237,8 @@ class DehghanCachePolicy(Policy):
         self._ts = weights[4]
         self._ks = weights[5]
         self._b = weights[6]
-        self._alpha = weights[7]
+        self._b_star = weights[7]
+        self._alpha = weights[8]
 
     @override(Policy)
     def export_model(self, export_dir: str):
@@ -298,6 +300,7 @@ class DehghanCachePolicy(Policy):
                       'ts': [str(self._ts[i]) for i in is_filtered],
                       'ks': [str(self._ks[i]) for i in is_filtered],
                       'b': str(self._b),
+                      'b_star': str(self._b_star),
                       'alpha': str(self._alpha),
                       'checkpoint_json_ident': str(self._checkpoint_json_indent),
                       'is_reset': str(self._is_reset),
@@ -344,6 +347,7 @@ class DehghanCachePolicy(Policy):
             self._ts = f['/deghghan_cache_policy/ts']
             self._ks = f['/deghghan_cache_policy/ks']
             self._b = f['/deghghan_cache_policy/b']
+            self._b_star = f['/deghghan_cache_policy/b_star']
             self._alpha = f['/deghghan_cache_policy/alpha']
             self._checkpoint_json_indent = f['/deghghan_cache_policy'].attrs['checkpoint_json_indent']
             self._is_reset = f['/deghghan_cache_policy'].attrs['is_reset']
@@ -507,7 +511,7 @@ class DehghanCachePolicy(Policy):
 
         self._hs[i] = self._compute_h(i)  # Hit probability of content i
         self._rs[i] = self._hs[i] / self._estimate_lambda(i)
-        return self._ts[i], self._b
+        return self._ts[i], self._b_star
 
     def _compute_action_dual(self, env_time, i):
         """Controls TTL value of content i and cache size by obtaining the dual solution of Eq. (3) in the ref.
@@ -542,7 +546,7 @@ class DehghanCachePolicy(Policy):
             self._ts[i] = -1. / lambda_ * math.log(1. - h)
         else:
             self._ts[i] = -1. / lambda_ * (1. - 1. / (1. - h))
-        return self._ts[i], self._b
+        return self._ts[i], self._b_star
 
     def _compute_action_primal_dual(self, env_time, i, hit) -> tuple:
         """Controls TTL value of content i and cache size by obtaining the primal-dual solution of Eq. (3) or Eq. (9)
@@ -554,10 +558,6 @@ class DehghanCachePolicy(Policy):
         :return: Tuple of TTL for content i and cache size
         """
 
-        if self._is_elastic_b:
-            if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
-                                                  int(self._prev_env_time / self._b_update_interval) >= 1.)):
-                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref.
         s = self._ss[i]
         t = self._ts[i]
         alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref. 1.
@@ -573,7 +573,7 @@ class DehghanCachePolicy(Policy):
             self._ts[i] = t + delta
             # self._ts[i] = t + lambda_ / max(alpha * self._ss[i], self._epsilon)
         self._hs[i] = self._compute_h(i)    # Hit probability of content i
-        return self._ts[i], self._b
+        return self._ts[i], self._b_star
 
     def _learn_one_step(self, obs):
         """updates cache size and Lagrange multiplier alpha. Alpha is learned through the gradient ascent algorithm in
@@ -583,13 +583,12 @@ class DehghanCachePolicy(Policy):
         """
 
         env_time = obs[0]
-        if self._is_elastic_b:
-
+        if self._is_elastic_b and self._alg_type != 'primal':
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
-                self._b = self._compute_b()  # Updates cache size by solving Eq. (10) in the ref. 1
+                self._b_star = self._compute_b_star()   # Updates cache size by solving Eq. (10) in the ref. 1
         if self._alg_type != 'primal':
-            b = self._b  # Cache size
+            b = self._b_star  # Cache size
             alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
             gamma = self._gamma  # Update rate for Lagrange multiplier
             b_c = np.sum(self._ss * self._hs)  # B_{c} in Section VII-A and VII-C of the ref. 1.
@@ -623,7 +622,7 @@ class DehghanCachePolicy(Policy):
 
         return compute_c_prime(self._c_type, self._c_coeff, x)
 
-    def _compute_b(self) -> float:
+    def _compute_b_star(self) -> float:
         """Computes elastic cache size by solving Eq. (10) in the reference. The Eq. (10) is solved by a fixed point
         iteration
 
