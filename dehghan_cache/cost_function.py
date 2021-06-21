@@ -21,6 +21,7 @@ def compute_c(c_type: str, c_coeff: float, x: float) -> float:
     :return: Cost for extra caching storage usage x
     """
 
+    x = max(0., x)
     if c_type == 'square':
         c = c_coeff * (x ** 2)
     elif c_type == 'cubic':
@@ -43,6 +44,7 @@ def compute_c_prime(c_type: str, c_coeff: float, x: float) -> float:
     :return: Derivative of cost function for extra caching storage usage x
     """
 
+    x = max(0., x)
     if c_type == 'square':
         c_prime = c_coeff * 2. * x
     elif c_type == 'cubic':
