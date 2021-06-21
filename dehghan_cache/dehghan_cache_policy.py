@@ -588,10 +588,10 @@ class DehghanCachePolicy(Policy):
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
                 self._b_star = self._compute_b_star()   # Updates cache size by solving Eq. (10) in the ref. 1
         if self._alg_type != 'primal':
-            b = self._b_star  # Cache size
-            alpha = self._alpha  # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
-            gamma = self._gamma  # Update rate for Lagrange multiplier
-            b_c = np.sum(self._ss * self._hs)  # B_{c} in Section VII-A and VII-C of the ref. 1.
+            b = self._b_star                    # Cache size
+            alpha = self._alpha                 # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
+            gamma = self._gamma                 # Update rate for Lagrange multiplier
+            b_c = np.sum(self._ss * self._hs)   # B_{c} in Section VII-A and VII-C of the ref. 1.
 
             # Gradient ascent control for alpha (See Section VII-A and VII-C in the ref.)
             self._alpha = max(0., alpha + gamma * (b_c - b))
