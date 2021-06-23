@@ -112,6 +112,7 @@ class DehghanCachePolicy(Policy):
         self._arrival_stats_estimate_type = config['arrival_stats_config']['estimate_type']
         self._lr_arrival_stats = config['arrival_stats_config']['lr']
         self._z = config['arrival_stats_config']['z']
+        self._brute_margin = config['brute_margin']
 
         # Lagrange multiplier (See Section IV in the ref. 1). It is same as eta in Eq. (5) in Section IV in the ref. 2
         self._alpha = 0.
@@ -629,7 +630,6 @@ class DehghanCachePolicy(Policy):
         :return: Elastic cache size (fixed point solution B^{*} of Eq. (10) in the ref.)
         """
 
-        brute_margin = 10.
         if self._utility_type == 'beta-fairness' and self._beta == 0.:
             n = len(self._ws)
             if self._c_type == 'linear':

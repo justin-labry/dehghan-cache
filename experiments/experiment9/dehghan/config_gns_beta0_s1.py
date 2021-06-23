@@ -139,6 +139,9 @@ ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 
 ARRIVAL_STATS_LR = 0.1      # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type
+
+# Size of brute-force searching for computing elastic cache size. Effective for when 'is_elastic_b' key is True
+BRUTE_MARGIN = 10
 # =================================================================================
 
 # ============================== GENERAL SETTINGS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================

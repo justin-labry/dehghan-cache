@@ -99,6 +99,9 @@ DEFAULT_CONFIG = with_common_config({
         'lr': 0.01,     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
         'z': 0.8        # Skewness parameter. Effective only for 'zipf' statistics type
     },
+
+    # Size of brute-force searching for computing elastic cache size. Effective for when 'is_elastic_b' key is True
+    'brute_margin': 10
 })
 
 

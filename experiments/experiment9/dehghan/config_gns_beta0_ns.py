@@ -127,15 +127,20 @@ B_UPDATE_INTERVAL = 10.
 # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'arrival-rate' means that lambda
 # is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows Zipf distribution
 # with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
-ARRIVAL_STATS_TYPE = 'inter-arrival-time'
+# ARRIVAL_STATS_TYPE = 'inter-arrival-time'
+ARRIVAL_STATS_TYPE = 'arrival-rate'
 
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
+# ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 
 ARRIVAL_STATS_LR = 0.001    # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type
+
+# Size of brute-force searching for computing elastic cache size. Effective for when 'is_elastic_b' key is True
+BRUTE_MARGIN = 10
 # =================================================================================
 
 # ============================== GENERAL SETTINGS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
