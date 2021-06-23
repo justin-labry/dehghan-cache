@@ -18,16 +18,16 @@ WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up peri
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
 CG_NUM = 2
 CG_SIZE = int(N_CONTENTS / CG_NUM)
-DURATION = 60. * 30.
+DURATION = 60. * 60.
 NUM_REPEATS = 25
 SUB_WORKLOAD_GROUPS = [str(i) for i in list(range(0, CG_NUM))]  # Names of sub-workload groups
 SUB_WORKLOAD_SPECS = dict()
 SUB_WORKLOAD_SPECS['0'] = {'contents': list(range(0 * CG_SIZE + 1, (0 + 1) * CG_SIZE + 1)),
                            'times': [DURATION, DURATION],
-                           'weights': [1., 1.],
+                           'weights': [2., 2.],
                            'alphas': [0.8, 0.8],
                            'betas': [0., 0.],
-                           'rates': [0.1, 1.8],
+                           'rates': [0.1, 1.5],
                            'arrival_type': 'Weibull',
                            'ks': [1., 1.],
                            'repeat': NUM_REPEATS}
@@ -36,7 +36,7 @@ SUB_WORKLOAD_SPECS['1'] = {'contents': list(range(1 * CG_SIZE + 1, (1 + 1) * CG_
                            'weights': [1., 1.],
                            'alphas': [0.8, 0.8],
                            'betas': [0., 0.],
-                           'rates': [0.9, 0.2],
+                           'rates': [0.9, 0.5],
                            'arrival_type': 'Weibull',
                            'ks': [1., 1.],
                            'repeat': NUM_REPEATS}
@@ -79,7 +79,7 @@ INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_ns'            # Result output file name of callbacks
 WS_GROUPS = None
-OPTIMAL_UTILITIES = [0.49227652313667597, 0.9845530462733519] * NUM_REPEATS
+OPTIMAL_UTILITIES = [0.4105029236942262, 1.5420445381597947] * NUM_REPEATS
 BASELINE_UTILITIES = [0., 0.] * NUM_REPEATS
 ACC_STATS_RENEWAL_TIMES = list(np.arange(1800., 1800. * (NUM_REPEATS * 2 + 2), 1800.))
 MOVING_AVG_OBJ_RATE = 0.01
@@ -104,7 +104,7 @@ T_0 = 1.                # Initial time-to-live (TTL) value for unseen content
 C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
-LR_K = 0.1          # TTL update rate for each content
+LR_K = 0.001        # TTL update rate for each content
 LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is

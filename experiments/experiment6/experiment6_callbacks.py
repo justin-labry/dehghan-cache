@@ -3,8 +3,8 @@
 import dehghan_cache.utility_functions as uf
 import logging
 import numpy as np
-from matplotlib import pyplot
 
+from matplotlib import pyplot
 from dehghan_cache.cost_function import compute_c
 from dehghan_cache.evaluation.dehghan_cache_callbacks import DehghanCacheCallbacks
 from dehghan_cache.from_contribs.util import inheritdoc
@@ -65,6 +65,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._algorithm = None
         self._utility_type = None
         self._beta = None
+        self._b = None
         self._c_type = None
         self._c_coeff = None
         self._w_preprocess_type = None
@@ -134,6 +135,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         self._algorithm = self._policy.config['callbacks_config']['algorithm']
         self._utility_type = self._policy.config['utility_type']
         self._beta = self._policy.config['utility_config']['beta']
+        self._b = self._policy.config['b_0'] if 'b_0' in self._policy.config.keys() else 0
         self._c_type = self._policy.config['c_type']
         self._c_coeff = self._policy.config['c_coeff']
         self._w_preprocess_type = self._policy.config['w_preprocess_type']
@@ -204,7 +206,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                                    if self._acc_popularities[i] > 0 else 0. for i in range(0, self._policy.n)])
                 total_hs = np.array([float(self._total_hits[i]) / float(self._total_popularities[i])
                                      if self._total_popularities[i] > 0 else 0. for i in range(0, self._policy.n)])
-                b = last_info['cache_size']
+                b_star = last_info['cache_size']
                 cache_used = last_info['cache_used']
                 lambdas = np.array([float(self._popularities[i]) / self._perf_measure_interval
                                     for i in range(0, self._policy.n)])
@@ -225,17 +227,18 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 else:
                     ws = acc_ws = total_ws = self._weights
                 obj_value, util_value, cache_cost_value = \
-                    self._compute_obj_(ws, self._policy.ss, hs, self._policy.n, b, float(cache_used), self._xi,
-                                       self._c_type, self._c_coeff, self._epsilon)
+                    self._compute_obj_(ws, self._policy.ss, hs, self._policy.n, b_star, self._b, float(cache_used),
+                                       self._xi, self._c_type, self._c_coeff, self._epsilon)
                 acc_obj_value, acc_util_value, acc_cache_cost_value = \
-                    self._compute_obj_(acc_ws, self._policy.ss, acc_hs, self._policy.n, b, float(cache_used),
-                                       self._xi, self._c_type, self._c_coeff, self._epsilon)
+                    self._compute_obj_(acc_ws, self._policy.ss, acc_hs, self._policy.n, b_star, self._b,
+                                       float(cache_used), self._xi, self._c_type, self._c_coeff, self._epsilon)
                 moving_avg_obj_value, moving_avg_util_value, moving_avg_cache_cost_value = \
-                    self._compute_moving_avg_obj(ws, self._policy.ss, hs, self._policy.n, b, float(cache_used),
-                                                 self._xi, self._c_type, self._c_coeff, self._epsilon)
+                    self._compute_moving_avg_obj(ws, self._policy.ss, hs, self._policy.n, b_star, self._b,
+                                                 float(cache_used), self._xi, self._c_type, self._c_coeff,
+                                                 self._epsilon)
                 total_obj_value, total_util_value, total_cache_cost_value = \
-                    self._compute_obj_(total_ws, self._policy.ss, total_hs, self._policy.n, b, float(cache_used),
-                                       self._xi, self._c_type, self._c_coeff, self._epsilon)
+                    self._compute_obj_(total_ws, self._policy.ss, total_hs, self._policy.n, b_star, self._b,
+                                       float(cache_used), self._xi, self._c_type, self._c_coeff, self._epsilon)
                 prev_mean_obj_value = self._mean_objs[-1] if self._mean_objs else 0.
                 prev_mean_util_value = self._mean_us[-1] if self._mean_us else 0.
                 prev_mean_cache_cost_value = self._mean_cs[-1] if self._mean_cs else 0.
@@ -248,7 +251,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 episode.user_data['obj_value'].append(obj_value)
                 episode.user_data['util_value'].append(util_value)
                 episode.user_data['cache_cost_value'].append(cache_cost_value)
-                episode.user_data['cache_size'].append(b)
+                episode.user_data['cache_size'].append(b_star)
                 episode.user_data['cache_used'].append(cache_used)
                 episode.user_data['avg_hit_prob'].append(avg_hit_prob)
                 if self._use_influxdb_log:
@@ -257,7 +260,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                             'obj_value': obj_value,
                             'util_value': util_value,
                             'cache_cost_value': cache_cost_value,
-                            'cache_size': b,
+                            'cache_size': b_star,
                             'cache_used': cache_used,
                             'avg_hit_prob': avg_hit_prob}
                     self._hit_prob = [0] * self._policy.n
@@ -290,8 +293,9 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 if self._baseline_utilities:
                     self._baseline_utilities_.append(self._baseline_utilities[0])
                 msg = ('Step {} - time: {} / objective: {} / accumulated objective: {} / moving average objective: {} '
-                       '/ cache usage: {}'.format(self._episode_step_cnt, env_time, obj_value, acc_obj_value,
-                                                  moving_avg_obj_value, cache_used))
+                       '/ cache size: {} / cache usage: {}'.format(self._episode_step_cnt, env_time, obj_value,
+                                                                   acc_obj_value, moving_avg_obj_value, b_star,
+                                                                   cache_used))
                 if self._policy.__class__.__name__ == 'DehghanCachePolicy':
                     msg += ' / alpha: {}'.format(self._policy._alpha)
                 logger.info(msg)
@@ -371,8 +375,9 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         np.savez(self._result_output_file_name + '_optimal_utilities', objs=optimal_utilities)
         np.savez(self._result_output_file_name + '_baseline_utilities', objs=baseline_utilities)
 
-    def _compute_obj_(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b: float, cache_used: float,
-                      xi: float = 0., c_type: str = 'linear', c_coeff: float = 0.01, epsilon: float = 1e-6):
+    def _compute_obj_(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b_star: float, b: float,
+                      cache_used: float, xi: float = 0., c_type: str = 'linear', c_coeff: float = 0.01,
+                      epsilon: float = 1e-6):
         if self._utility_type == 'lru':
             sum_u = sum([uf.LruUtilityFunction.compute_u_(ws[i], ss[i], hs[i], epsilon) for i in range(0, n)])
         elif self._utility_type == 'fifo':
@@ -380,7 +385,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         else:
             sum_u = sum([uf.BetaFairnessUtilityFunction.compute_u_(ws[i], hs[i], self._beta, epsilon)
                         for i in range(0, n)])
-        c = compute_c(c_type, c_coeff, cache_used - b)
+        c = compute_c(c_type, c_coeff, b_star - b)
         return sum_u - xi * c, sum_u, c
 
     def _compute_avg_hit_prob(self):
@@ -389,7 +394,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         return np.sum([weights[i] * float(self._hits[i]) / float(self._popularities[i])
                        if self._popularities[i] > 0 else 0. for i in range(0, self._policy.n)])
 
-    def _compute_moving_avg_obj(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b: float,
+    def _compute_moving_avg_obj(self, ws: np.ndarray, ss: np.ndarray, hs: np.ndarray, n: int, b_star: float, b: float,
                                 cache_used: float, xi: float = 0., c_type: str = 'linear', c_coeff: float = 0.01,
                                 epsilon: float = 1e-6):
         if self._utility_type == 'lru':
@@ -407,7 +412,7 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
             self._moving_avg_utilities[i_] = ((1 - moving_avg_obj_rate) * self._moving_avg_utilities[i_] +
                                               moving_avg_obj_rate * compute_u(i_))
         sum_u = np.sum(self._moving_avg_utilities)
-        c = compute_c(c_type, c_coeff, cache_used - b)
+        c = compute_c(c_type, c_coeff, b_star - b)
         return sum_u - xi * c, sum_u, c
 
     def _plot_for_test(self, env_time, hs, acc_hs, lambdas, acc_lambdas, ws, acc_ws):

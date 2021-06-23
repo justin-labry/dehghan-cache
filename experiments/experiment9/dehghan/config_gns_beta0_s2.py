@@ -13,33 +13,35 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                        # Number of contents
+EPISODE_LENGTH = 1000                   # Number of repeats of a set of patterns in an episode
+N_CONTENTS = 1000                       # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
 CG_NUM = 2
 CG_SIZE = int(N_CONTENTS / CG_NUM)
 DURATION = 60. * 30. * 10.
+WORKLOAD_DURATIONS = [60 * 60]
 SUB_WORKLOAD_GROUPS = [str(i) for i in list(range(0, CG_NUM))]  # Names of sub-workload groups
 SUB_WORKLOAD_SPECS = dict()
 SUB_WORKLOAD_SPECS['0'] = {'contents': list(range(0 * CG_SIZE + 1, (0 + 1) * CG_SIZE + 1)),
-                           'times': [DURATION],
-                           'weights': [1.],
+                           'times': WORKLOAD_DURATIONS,
+                           'weights': [2.],
                            'alphas': [0.8],
                            'betas': [0.],
-                           'rates': [1.8],
+                           'rates': [1.5],
                            'arrival_type': 'Weibull',
                            'ks': [1.],
-                           'repeat': 1}
+                           'repeat': EPISODE_LENGTH}
 SUB_WORKLOAD_SPECS['1'] = {'contents': list(range(1 * CG_SIZE + 1, (1 + 1) * CG_SIZE + 1)),
-                           'times': [DURATION],
+                           'times': WORKLOAD_DURATIONS,
                            'weights': [1.],
-                           'alphas': [0.8],
+                           'alphas': [0.7],
                            'betas': [0.],
-                           'rates': [0.2],
+                           'rates': [0.5],
                            'arrival_type': 'Weibull',
                            'ks': [1.],
-                           'repeat': 1}
-CACHE_RATIO = 0.1   # Ratio of cache per number of contents
+                           'repeat': EPISODE_LENGTH}
+CACHE_RATIO = 0.05  # Ratio of cache per number of contents
 
 # Size of sliding time window within which the hit probabilities are computed
 TAU = 1.
@@ -50,7 +52,7 @@ IS_RESET = True         # Whether the cache policy is reset or non-reset
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
-TTLSIM_CONFIG_PATH = 'config_gns_beta0_s2.py'   # Config file name for icarus-sim
+TTLSIM_CONFIG_PATH = 'config_gns_beta0_s1.py'   # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
 TTL_MAX = np.inf                                # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                        # Maximum content ID
@@ -61,9 +63,9 @@ CACHE_SIZE_MAX = CONTENT_MAX                    # Maximum cache size
 CALLBACKS = Experiment6Callbacks                # Callbacks class for logging custom performance metrics
 
 # Importance weight for cache cost in performance objective compared to utility
-XI = 1.
+XI = 0.1
 
-PERF_MEASURE_INTERVAL = 60.     # Performance measurement interval
+PERF_MEASURE_INTERVAL = 60. * 60.   # Performance measurement interval
 
 # Small instead-of-zero value used for avoiding divide-by-zero error
 CALLBACKS_EPSILON = 1e-6
@@ -76,9 +78,9 @@ INFLUXDB_PWD = 'default_pwd'                                # Password of Influx
 INFLUXDB_DB = 'default_simu_result'                         # Database name for logging
 INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation start time
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
-RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_s2'            # Result output file name of callbacks
+RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_s1'            # Result output file name of callbacks
 WS_GROUPS = None
-OPTIMAL_UTILITIES = [0.9845530462733519]
+OPTIMAL_UTILITIES = [1.5420445381597947]
 BASELINE_UTILITIES = [0.]
 ACC_STATS_RENEWAL_TIMES = [np.inf]
 MOVING_AVG_OBJ_RATE = 0.01
@@ -110,7 +112,7 @@ LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in th
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
 # environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w. Default is
 # 'none'
-W_PREPROCESS_TYPE = 'lambda-as-w'
+W_PREPROCESS_TYPE = 'lambda-weighted'
 
 EPSILON = 1e-6      # Small instead-of-zero value used for avoiding divide-by-zero error
 
@@ -126,14 +128,16 @@ B_UPDATE_INTERVAL = 10.
 # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'arrival-rate' means that lambda
 # is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows Zipf distribution
 # with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
-ARRIVAL_STATS_TYPE = 'inter-arrival-time'
+# ARRIVAL_STATS_TYPE = 'inter-arrival-time'
+ARRIVAL_STATS_TYPE = 'arrival-rate'
 
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
+# ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 
-ARRIVAL_STATS_LR = 0.001    # Update rate for arrival estimate. Effective for 'moving-average' estimate type
+ARRIVAL_STATS_LR = 0.1      # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type
 # =================================================================================
 

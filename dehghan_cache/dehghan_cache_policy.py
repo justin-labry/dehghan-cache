@@ -17,7 +17,7 @@ import logging
 import math
 import numpy as np
 
-from dehghan_cache.cost_function import compute_c_prime
+from dehghan_cache.cost_function import compute_c, compute_c_prime
 from ray.rllib.policy.policy import Policy
 from ray.rllib.policy.sample_batch import SampleBatch
 from ray.rllib.utils.annotations import DeveloperAPI, override
@@ -583,7 +583,7 @@ class DehghanCachePolicy(Policy):
         """
 
         env_time = obs[0]
-        if self._is_elastic_b and self._alg_type != 'primal':
+        if self._is_elastic_b and self._alg_type == 'primal':
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
                 self._b_star = self._compute_b_star()   # Updates cache size by solving Eq. (10) in the ref. 1
@@ -629,12 +629,52 @@ class DehghanCachePolicy(Policy):
         :return: Elastic cache size (fixed point solution B^{*} of Eq. (10) in the ref.)
         """
 
-        def f(b_star: float) -> float:  # Eq. (10) in the ref.
+        brute_margin = 10.
+        if self._utility_type == 'beta-fairness' and self._beta == 0.:
+            n = len(self._ws)
+            if self._c_type == 'linear':
+                is_ordered = sorted(range(1, n), key=lambda i: self._ws[i] / self._ss[i], reverse=True)
+                b_star = 0.
+                for i_ in is_ordered:
+                    if self._ws[i_] / self._ss[i_] >= self._c_coeff:
+                        b_star += self._ss[i_]
+                    else:
+                        break
+                if b_star < self._b:
+                    b_star = self._b
+            else:
+                b_max = float(n - 1)
+
+                def f(b_star_):
+                    is_ordered_ = sorted(range(1, n), key=lambda i: self._ws[i] / self._ss[i], reverse=True)
+                    sum_u = 0.
+                    sum_s = 0.
+                    c = compute_c(self._c_type, self._c_coeff, b_star_ - self._b)
+                    for i__ in zip(is_ordered_):
+                        s = self._ss[i__]
+                        if sum_s + s <= b_star_:
+                            sum_u += self._ws[i__]
+                            sum_s += s
+                        elif sum_s < self._b:
+                            sum_u += self._ws[i__] * (self._b - sum_s) / s
+                        else:
+                            break
+                    return -1. * (sum_u - c)
+
+                res = optimize.minimize_scalar(f, bounds=[self._b, b_max], method='bounded')
+                b_star_0 = round(float(res.x))
+                b_star_l = max(b_star_0 - float(brute_margin), self._b)
+                b_star_u = min(b_star_0 + float(brute_margin), b_max)
+                b_star = optimize.brute(f, ranges=(slice(b_star_l, b_star_u, 1.),), finish=None)
+            return b_star
+
+        def f(b_star_: float) -> float:  # Eq. (10) in the ref.
             return sum([self._ss[i] *
-                        self._u.compute_u_prime_inverse(i, self._ss[i] * self._compute_c_prime(b_star - self._b))
+                        self._u.compute_u_prime_inverse(i, self._ss[i] * self._compute_c_prime(b_star_ - self._b))
                         for i in range(1, self._n)])
-        b_star_ = optimize.fixed_point(f, self._b)  # Solves b_star = f(b_star) through a fixed point iteration method
-        return b_star_.item()
+
+        b_star = optimize.fixed_point(f, self._b)  # Solves b_star = f(b_star) through a fixed point iteration method
+        return b_star.item()
 
     def _estimate_lambda(self, i: int) -> float:
         """Estimates arrival rate of content i based on _taus[i] or _lambdas[i]

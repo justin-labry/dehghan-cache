@@ -154,7 +154,7 @@ def solve_problem_workload_2(beta=1., w_norm=0., is_reset=True, xtol=1e-8, maxit
 
 if __name__ == "__main__":
     solve_problem_workload_1(beta=0., xtol=1e-8, maxiter=1000, brute_margin=10)
-    #solve_problem_workload_2(beta=0., xtol=1e-8, maxiter=1000, brute_margin=10)
+    solve_problem_workload_2(beta=0., xtol=1e-8, maxiter=1000, brute_margin=10)
     #solve_problem_workload_1(beta=1., xtol=1e-8, maxiter=1000, brute_margin=10)
     #solve_problem_workload_2(beta=1., xtol=1e-8, maxiter=1000, brute_margin=10)
     #solve_problem_workload_1(beta=2., xtol=1e-8, maxiter=1000, brute_margin=10)
