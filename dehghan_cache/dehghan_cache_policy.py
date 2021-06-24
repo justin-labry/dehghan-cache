@@ -505,7 +505,8 @@ class DehghanCachePolicy(Policy):
         b_c = np.sum(self._ss * self._hs)
 
         # Derivative of cost for extra cache storage (See Section IV-B of the ref. 1)
-        c_prime = self._compute_c_prime(b_c - self._b)
+        # c_prime = self._compute_c_prime(b_c - self._b)
+        c_prime = self._compute_c_prime(self._b_star - self._b)
 
         # Gradient ascent control (See Section VII-B of the ref. 1)
         self._ts[i] = max(0., t + k * (u_prime - s * c_prime))
@@ -584,7 +585,8 @@ class DehghanCachePolicy(Policy):
         """
 
         env_time = obs[0]
-        if self._is_elastic_b and self._alg_type == 'primal':
+        # if self._is_elastic_b and self._alg_type == 'primal':
+        if self._is_elastic_b:
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
                 self._b_star = self._compute_b_star()   # Updates cache size by solving Eq. (10) in the ref. 1
@@ -663,8 +665,8 @@ class DehghanCachePolicy(Policy):
 
                 res = optimize.minimize_scalar(f, bounds=[self._b, b_max], method='bounded')
                 b_star_0 = round(float(res.x))
-                b_star_l = max(b_star_0 - float(brute_margin), self._b)
-                b_star_u = min(b_star_0 + float(brute_margin), b_max)
+                b_star_l = max(b_star_0 - float(self._brute_margin), self._b)
+                b_star_u = min(b_star_0 + float(self._brute_margin), b_max)
                 b_star = optimize.brute(f, ranges=(slice(b_star_l, b_star_u, 1.),), finish=None)
             return b_star
 
@@ -737,6 +739,10 @@ class DehghanCachePolicy(Policy):
     @property
     def b(self):
         return self._b
+
+    @property
+    def b_star(self):
+        return self._b_star
 
     @property
     def utility_function(self):

@@ -52,7 +52,7 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
             w = w / self._policy.w_sum * self._policy.w_norm
         s = self._policy.s(i)
         return self.compute_u_prime_inverse_(w, s, u_prime, self._epsilon, self._beta, self._policy.ws, self._policy.ss,
-                                             self._policy.n, self._policy.b, i)
+                                             self._policy.n, self._policy.b_star, i)
 
     @staticmethod
     def compute_u_(w: float, x: float, beta: float, epsilon: float) -> float:

@@ -148,9 +148,6 @@ def validate_config(config: dict):
     if config['utility_type'] == 'lru' and not config['is_reset']:
         logger.info('LRU utility function should be used with reset TTL cache. Setting reset TTL mode.')
         config['is_reset'] = True
-    if config['alg_type'] == 'dual' and config['is_elastic_b']:
-        logger.info('Cache size should be fixed when we use dual type gradient update. Setting fixed sized cache mode.')
-        config['is_elastic_b'] = False
 
 
 def execution_plan(workers: WorkerSet, config: dict):
