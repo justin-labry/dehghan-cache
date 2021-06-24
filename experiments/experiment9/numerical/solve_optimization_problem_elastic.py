@@ -112,7 +112,8 @@ def solve_problem_workload_1(beta=1., w_norm=0., is_reset=True, xtol=1e-8, maxit
     obj = utility - c
     obj_baseline = utility_baseline - c
     print('Utility function: {} / beta: {} / alpha: {} / b_star: {} / utility: {} / obj: {} / baseline obj: {} / '
-          'extra cache cost: {}'.format(utility_type, beta, alpha, b_star, utility, obj, obj_baseline, c))
+          'extra cache cost: {} / expected cache size: {}'.
+          format(utility_type, beta, alpha, b_star, utility, obj, obj_baseline, c, np.sum(hs * ss)))
 
 
 def solve_problem_workload_2(beta=1., w_norm=0., is_reset=True, xtol=1e-8, maxiter=500, brute_margin=10):
@@ -122,6 +123,8 @@ def solve_problem_workload_2(beta=1., w_norm=0., is_reset=True, xtol=1e-8, maxit
     w_1 = 1.
     z_0 = 0.8
     z_1 = 0.7
+    # rate_0 = 1.5
+    # rate_1 = 0.5
     rate_0 = 1.5
     rate_1 = 0.5
     weights_0 = np.array([w_0 for i in range(1, n_0 + 1)])
@@ -149,7 +152,8 @@ def solve_problem_workload_2(beta=1., w_norm=0., is_reset=True, xtol=1e-8, maxit
     obj = utility - c
     obj_baseline = utility_baseline - c
     print('Utility function: {} / beta: {} / alpha: {} / b_star: {} / utility: {} / obj: {} / baseline obj: {} / '
-          'extra cache cost: {}'.format(utility_type, beta, alpha, b_star, utility, obj, obj_baseline, c))
+          'extra cache cost: {} / expected cache size: {}'.
+          format(utility_type, beta, alpha, b_star, utility, obj, obj_baseline, c, np.sum(hs * ss)))
 
 
 if __name__ == "__main__":

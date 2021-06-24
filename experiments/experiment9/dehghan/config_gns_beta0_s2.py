@@ -52,7 +52,7 @@ IS_RESET = True         # Whether the cache policy is reset or non-reset
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
-TTLSIM_CONFIG_PATH = 'config_gns_beta0_s1.py'   # Config file name for icarus-sim
+TTLSIM_CONFIG_PATH = 'config_gns_beta0_s2.py'   # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
 TTL_MAX = np.inf                                # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                        # Maximum content ID
@@ -65,7 +65,7 @@ CALLBACKS = Experiment6Callbacks                # Callbacks class for logging cu
 # Importance weight for cache cost in performance objective compared to utility
 XI = 0.1
 
-PERF_MEASURE_INTERVAL = 60. * 60.   # Performance measurement interval
+PERF_MEASURE_INTERVAL = 60.     # Performance measurement interval
 
 # Small instead-of-zero value used for avoiding divide-by-zero error
 CALLBACKS_EPSILON = 1e-6
@@ -78,10 +78,10 @@ INFLUXDB_PWD = 'default_pwd'                                # Password of Influx
 INFLUXDB_DB = 'default_simu_result'                         # Database name for logging
 INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation start time
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
-RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_s1'            # Result output file name of callbacks
+RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_s2'            # Result output file name of callbacks
 WS_GROUPS = None
 OPTIMAL_UTILITIES = [1.5420445381597947]
-BASELINE_UTILITIES = [0.]
+BASELINE_UTILITIES = [-0.05]
 ACC_STATS_RENEWAL_TIMES = [np.inf]
 MOVING_AVG_OBJ_RATE = 0.01
 
@@ -105,7 +105,7 @@ T_0 = 1.                # Initial time-to-live (TTL) value for unseen content
 C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
-LR_K = 0.1          # TTL update rate for each content
+LR_K = 1000.        # TTL update rate for each content
 LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
@@ -135,9 +135,9 @@ ARRIVAL_STATS_TYPE = 'arrival-rate'
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
 # ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
-ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
+ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
 
-ARRIVAL_STATS_LR = 0.1      # Update rate for arrival estimate. Effective for 'moving-average' estimate type
+ARRIVAL_STATS_LR = 0.001    # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type
 
 # Size of brute-force searching for computing elastic cache size. Effective for when 'is_elastic_b' key is True

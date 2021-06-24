@@ -65,7 +65,7 @@ CALLBACKS = Experiment6Callbacks                # Callbacks class for logging cu
 # Importance weight for cache cost in performance objective compared to utility
 XI = 0.1
 
-PERF_MEASURE_INTERVAL = 60. * 60.   # Performance measurement interval
+PERF_MEASURE_INTERVAL = 60.     # Performance measurement interval
 
 # Small instead-of-zero value used for avoiding divide-by-zero error
 CALLBACKS_EPSILON = 1e-6
@@ -105,7 +105,7 @@ T_0 = 1.                # Initial time-to-live (TTL) value for unseen content
 C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
-LR_K = 0.1          # TTL update rate for each content
+LR_K = 1000.        # TTL update rate for each content
 LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
@@ -135,9 +135,9 @@ ARRIVAL_STATS_TYPE = 'arrival-rate'
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
 # ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
-ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
+ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
 
-ARRIVAL_STATS_LR = 0.1      # Update rate for arrival estimate. Effective for 'moving-average' estimate type
+ARRIVAL_STATS_LR = 0.001    # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type
 
 # Size of brute-force searching for computing elastic cache size. Effective for when 'is_elastic_b' key is True

@@ -13,7 +13,7 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                        # Number of contents
+N_CONTENTS = 1000                       # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
 CG_NUM = 2
@@ -80,7 +80,7 @@ ALG_NAME = 'dehghan'                                        # Name of algorithm 
 RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_ns'            # Result output file name of callbacks
 WS_GROUPS = None
 OPTIMAL_UTILITIES = [0.4105029236942262, 1.5420445381597947] * NUM_REPEATS
-BASELINE_UTILITIES = [0., 0.] * NUM_REPEATS
+BASELINE_UTILITIES = [0., -0.05] * NUM_REPEATS
 ACC_STATS_RENEWAL_TIMES = list(np.arange(1800., 1800. * (NUM_REPEATS * 2 + 2), 1800.))
 MOVING_AVG_OBJ_RATE = 0.01
 
@@ -104,14 +104,14 @@ T_0 = 1.                # Initial time-to-live (TTL) value for unseen content
 C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
-LR_K = 0.001        # TTL update rate for each content
+LR_K = 1000.        # TTL update rate for each content
 LR_GAMMA = 0.001    # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
 # environment. 'lambda-weighted' means that weight is re-weighted by arrival rate. In short, w = lambda * w. Default is
 # 'none'
-W_PREPROCESS_TYPE = 'lambda-as-w'
+W_PREPROCESS_TYPE = 'lambda-weighted'
 
 EPSILON = 1e-6      # Small instead-of-zero value used for avoiding divide-by-zero error
 
@@ -127,13 +127,11 @@ B_UPDATE_INTERVAL = 10.
 # that lambda is indirectly estimated by estimating the average of inter-arrival time. 'arrival-rate' means that lambda
 # is directly estimated by dividing the number of arrivals by time. 'zipf' means that lambda follows Zipf distribution
 # with 1 / i^{z} where i is content ID and z is skewness parameter. Default is 'inter-arrival-time'
-# ARRIVAL_STATS_TYPE = 'inter-arrival-time'
 ARRIVAL_STATS_TYPE = 'arrival-rate'
 
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
-# ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 ARRIVAL_STATS_ESTIMATE_TYPE = 'moving-average'
 
 ARRIVAL_STATS_LR = 0.001    # Update rate for arrival estimate. Effective for 'moving-average' estimate type
