@@ -293,9 +293,9 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
                 if self._baseline_utilities:
                     self._baseline_utilities_.append(self._baseline_utilities[0])
                 msg = ('Step {} - time: {} / objective: {} / accumulated objective: {} / moving average objective: {} '
-                       '/ cache size: {} / cache usage: {}'.format(self._episode_step_cnt, env_time, obj_value,
-                                                                   acc_obj_value, moving_avg_obj_value, b_star,
-                                                                   cache_used))
+                       '/ cache cost: {} / cache size: {} / cache usage: {}'.
+                       format(self._episode_step_cnt, env_time, obj_value, acc_obj_value, moving_avg_obj_value,
+                              cache_cost_value, b_star, cache_used))
                 if self._policy.__class__.__name__ == 'DehghanCachePolicy':
                     msg += ' / alpha: {}'.format(self._policy._alpha)
                 logger.info(msg)
@@ -329,9 +329,9 @@ class Experiment6Callbacks(DehghanCacheCallbacks):
         cache_used_mean = np.mean(episode.user_data['cache_used'])
         avg_hit_prob_mean = np.mean(episode.user_data['avg_hit_prob'])
         logger.info('episode {} ended with length {}, obj_value_mean {}, util_value_mean {}, cache_cost_value_mean {},'
-                    'cache_size_mean {}, avg_hit_prob_mean {}'
+                    'cache_size_mean {}, cache_used_mean: {}, avg_hit_prob_mean {}'
                     .format(episode.episode_id, episode.length, obj_value_mean, util_value_mean, cache_cost_value_mean,
-                            cache_size_mean, avg_hit_prob_mean))
+                            cache_size_mean, cache_used_mean, avg_hit_prob_mean))
         episode.custom_metrics['episode_obj_value'] = obj_value_mean
         episode.custom_metrics['episode_util_value'] = util_value_mean
         episode.custom_metrics['episode_cache_cost_value'] = cache_cost_value_mean
