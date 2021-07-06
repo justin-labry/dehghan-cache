@@ -79,8 +79,8 @@ INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_ns'            # Result output file name of callbacks
 WS_GROUPS = None
-OPTIMAL_UTILITIES = [0.4105029236942262, 1.5420445381597947] * NUM_REPEATS
-BASELINE_UTILITIES = [0., -0.05] * NUM_REPEATS
+OPTIMAL_OBJECTIVES = [0.4105029236942262, 1.5420445381597947] * NUM_REPEATS
+BASELINE_OBJECTIVES = [0., -0.05] * NUM_REPEATS
 ACC_STATS_RENEWAL_TIMES = list(np.arange(1800., 1800. * (NUM_REPEATS * 2 + 2), 1800.))
 MOVING_AVG_OBJ_RATE = 0.01
 

@@ -13,7 +13,7 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-EPISODE_LENGTH = 1000                   # Number of repeats of a set of patterns in an episode
+EPISODE_LENGTH = 10                     # Number of repeats of a set of patterns in an episode
 N_CONTENTS = 1000                       # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_NAME = 'GROUP-NON-STATIONARY'  # Workload name
@@ -80,8 +80,8 @@ INFLUXDB_VIRTUAL_SIMU_START_TIME = '2020/01/01-00:00:00'    # Virtual simulation
 ALG_NAME = 'dehghan'                                        # Name of algorithm to be logged
 RESULT_OUTPUT_FILE_NAME = 'results/gns_beta0_s2'            # Result output file name of callbacks
 WS_GROUPS = None
-OPTIMAL_UTILITIES = [1.5420445381597947]
-BASELINE_UTILITIES = [-0.05]
+OPTIMAL_OBJECTIVES = [1.5420445381597947]
+BASELINE_OBJECTIVES = [-0.05]
 ACC_STATS_RENEWAL_TIMES = [np.inf]
 MOVING_AVG_OBJ_RATE = 0.01
 
