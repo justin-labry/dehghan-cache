@@ -73,6 +73,28 @@ class InfluxDBCollector:
                     }
                 })
 
+    def add_oi_step_point(self, info: dict):
+        virtual_time = self._virtual_simu_start_time + \
+                       datetime.timedelta(seconds=self._interval * info['episode_oi_step_cnt'])
+        self._data.append(
+            {
+                'measurement': 'episode_step_measurement',
+                'tags': {
+                    'episode_oi_step_cnt': info['episode_oi_step_cnt'],
+                },
+                'time': virtual_time.strftime('%Y-%m-%d %H:%M:%S'),
+                'fields': {
+                    'oi_agg_req_rate': info['oi_agg_req_rate'],
+                    'oi_obj_value': info['oi_obj_value'],
+                    'norm_oi_obj_value': info['norm_oi_obj_value'],
+                    'oi_cache_size': info['oi_cache_size'],
+                    'ep_obj_value': info['ep_obj_value'],
+                    'norm_ep_obj_value': info['norm_ep_obj_value'],
+                    'ep_lta_oi_obj_value': info['ep_lta_oi_obj_value'],
+                    'norm_ep_lta_oi_obj_value': info['norm_ep_lta_oi_obj_value']
+                }
+            })
+
     def write_points(self):
         if len(self._data) > 0:
             self._client.write_points(self._data)
