@@ -78,7 +78,7 @@ class InfluxDBCollector:
                        datetime.timedelta(seconds=self._interval * info['episode_oi_step_cnt'])
         self._data.append(
             {
-                'measurement': 'episode_step_measurement',
+                'measurement': 'episode_step_measurement' + '_' + info['algorithm'],
                 'tags': {
                     'episode_oi_step_cnt': info['episode_oi_step_cnt'],
                 },

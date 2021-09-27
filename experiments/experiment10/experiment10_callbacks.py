@@ -57,6 +57,7 @@ class Experiment10Callbacks(DehghanCacheCallbacks):
         self._acc_popularities = None
         self._acc_hits = None
         self._episode_step_cnt = None
+        self._algorithm = None
         self._utility_type = None
         self._beta = None
         self._b = None
@@ -108,6 +109,7 @@ class Experiment10Callbacks(DehghanCacheCallbacks):
         self._acc_popularities = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._acc_hits = np.zeros(shape=(self._policy.n,), dtype=np.int)
         self._episode_step_cnt = 0
+        self._algorithm = self._policy.config['callbacks_config']['algorithm']
         self._utility_type = self._policy.config['utility_type']
         self._beta = self._policy.config['utility_config']['beta']
         self._b = self._policy.config['b_0'] if 'b_0' in self._policy.config.keys() else 0
@@ -186,14 +188,16 @@ class Experiment10Callbacks(DehghanCacheCallbacks):
                 norm_ep_obj_value = acc_obj_value / self._optimal_obj
                 norm_ep_lta_oi_obj_value = mean_obj_value / self._optimal_obj
                 if self._use_influxdb_log:
-                    info = {'oi_agg_req_rate': oi_agg_req_rate,
+                    info = {'episode_oi_step_cnt': self._episode_step_cnt,
+                            'oi_agg_req_rate': oi_agg_req_rate,
                             'oi_obj_value': obj_value,
                             'norm_oi_obj_value': norm_oi_obj_value,
                             'oi_cache_size': b_star,
                             'ep_obj_value': acc_obj_value,
                             'norm_ep_obj_value': norm_ep_obj_value,
                             'ep_lta_oi_obj_value': mean_obj_value,
-                            'norm_ep_lta_oi_obj_value': norm_ep_lta_oi_obj_value}
+                            'norm_ep_lta_oi_obj_value': norm_ep_lta_oi_obj_value,
+                            'algorithm': self._algorithm}
                     self._influxdb_collector.add_oi_step_point(info)
                     if self._episode_step_cnt % 10 == 0:
                         self._influxdb_collector.write_points()
