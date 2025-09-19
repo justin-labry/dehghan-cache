@@ -76,12 +76,12 @@ class DehghanCachePolicy(Policy):
         # contents
         self._n = config['n'] + 1   # Number of contents
 
-        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w_0']        # Content weight vector
-        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s_0']        # Content size vector
-        self._hs = np.zeros(shape=(self._n,), dtype=np.float)                       # Hit probability vector
-        self._rs = np.zeros(shape=(self._n,), dtype=np.float)                       # Hit rate vector
-        self._ts = np.ones(shape=(self._n,), dtype=np.float) * config['t_0']        # TTL vector
-        self._ks = np.ones(shape=(self._n,), dtype=np.float) * config['lr_k']       # TTL update rate vector
+        self._ws = np.ones(shape=(self._n,), dtype=np.float64) * config['w_0']        # Content weight vector
+        self._ss = np.ones(shape=(self._n,), dtype=np.float64) * config['s_0']        # Content size vector
+        self._hs = np.zeros(shape=(self._n,), dtype=np.float64)                       # Hit probability vector
+        self._rs = np.zeros(shape=(self._n,), dtype=np.float64)                       # Hit rate vector
+        self._ts = np.ones(shape=(self._n,), dtype=np.float64) * config['t_0']        # TTL vector
+        self._ks = np.ones(shape=(self._n,), dtype=np.float64) * config['lr_k']       # TTL update rate vector
         self._b = config['b_0']                                                     # Initial cache size
         self._b_star = self._b                                                      # Cache size
 
@@ -124,15 +124,15 @@ class DehghanCachePolicy(Policy):
             # episodes
             self._total_experience_duration = 0.
 
-            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int64)   # Arrival number vector
             self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
         elif self._arrival_stats_type == 'zipf':
             self._lambdas = np.array([0.] + [1. / (float(i) ** self._z) for i in range(1, self._n)])
             self._lambdas = self._lambdas / np.sum(self._lambdas)
         else:
-            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
-            self._taus = np.zeros(shape=(self._n,), dtype=np.float)         # Mean inter-arrival time vector
-            self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)     # Inter-arrival time sum vector
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int64)   # Arrival number vector
+            self._taus = np.zeros(shape=(self._n,), dtype=np.float64)         # Mean inter-arrival time vector
+            self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float64)     # Inter-arrival time sum vector
         if self._w_preprocess_type == 'lambda-as-w' or self._w_preprocess_type == 'lambda-weighted':
             # Set _ws[i] as zero if we use arrival rate as weight or re-weight ws by arrival rate
             self._ws = self._ws * 0.

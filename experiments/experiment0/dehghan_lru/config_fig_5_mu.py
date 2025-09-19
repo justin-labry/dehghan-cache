@@ -8,13 +8,13 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 2    # Number of episodes to evaluate
+NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 10000                      # Number of contents
+N_CONTENTS = 5                         # Number of contents (very small for testing)
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
+WORKLOAD_N_MEASURED = N_CONTENTS * 1   # Number of sessions after warm-up period of simulation (very small for testing)
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
@@ -141,6 +141,7 @@ experiment['strategy']['name'] = 'ICARUSGYM_LCE'              # Specifies cache 
 experiment['strategy']['tau'] = TAU                         # Tau parameter of self-act LCE strategy
 experiment['strategy']['default_weight'] = DEFAULT_WEIGHT   # Default weight of contents
 experiment['strategy']['default_size'] = DEFAULT_SIZE       # Default size of contents
+experiment['strategy']['content_max'] = CONTENT_MAX         # add by labry
 experiment['cache_policy']['name'] = 'ICARUSGYM_TTL'          # Specifies cache policy
 
 # Indicates TTL is reset when a content is hit. If it is True, the expiration time is extended for each cache hit

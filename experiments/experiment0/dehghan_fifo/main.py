@@ -1,5 +1,12 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
+import sys
+import os
+
+# Add IcarusGym and project root to Python path
+sys.path.insert(0, '/home/labry/git/IcarusGym')
+sys.path.insert(0, '/home/labry/git/dehghan-cache')
+
 import experiments.experiment0.dehghan_fifo.config_fig_5_mu as conf
 import ray
 
@@ -9,12 +16,12 @@ from ray.tune.registry import register_env
 
 
 def env_creator(env_config):
-    return gym.make(id='CachingDehghan-v0', config=env_config)
+    return gym.make(id='TtlCache-v0', config=env_config)
 
 
 def main():
-    env_config = {'ttlsim_config_path': conf.TTLSIM_CONFIG_PATH,
-                  'output': conf.ICARUS_OUTPUT,
+    env_config = {'config_path': f'/home/labry/git/dehghan-cache/experiments/experiment0/dehghan_fifo/{conf.TTLSIM_CONFIG_PATH}',
+                  'output_path': conf.ICARUS_OUTPUT,
                   'ttl_max': conf.TTL_MAX,
                   'content_max': conf.CONTENT_MAX,
                   'cache_size_max': conf.CACHE_SIZE_MAX}
@@ -47,8 +54,8 @@ def main():
                                        'z': conf.ARRIVAL_STATS_Z},
               'env_config': env_config}
     ray.init()
-    register_env("CachingDehghan-v0", env_creator)
-    agent = DehghanCacheAgent(config=config, env='CachingDehghan-v0')
+    register_env("TtlCache-v0", env_creator)
+    agent = DehghanCacheAgent(config=config, env='TtlCache-v0')
     for i in range(conf.NUM_EPISODES):
         results = agent.train()
         print(results)

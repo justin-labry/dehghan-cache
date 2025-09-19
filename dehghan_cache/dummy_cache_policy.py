@@ -6,7 +6,7 @@ algorithm case. Of course, the self-act environment will ignore the random actio
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
 
-import gym
+import gymnasium as gym
 import logging
 import numpy as np
 
@@ -39,6 +39,9 @@ class DummyCachePolicy(RandomPolicy):
 
         # Fairness parameter of utility function (See the beginning of Section V in the ref. 1)
         self._beta = config['utility_config']['beta']
+        
+        # Value for normalizing weights when calculating the inverse of derivative of utility function
+        self._w_norm = config['utility_config']['w_norm']
 
         self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
         import dehghan_cache.utility_functions
@@ -53,8 +56,8 @@ class DummyCachePolicy(RandomPolicy):
         # contents
         self._n = config['n'] + 1   # Number of contents
 
-        self._ws = np.ones(shape=(self._n,), dtype=np.float) * config['w_0']    # Content weight vector
-        self._ss = np.ones(shape=(self._n,), dtype=np.float) * config['s_0']    # Content size vector
+        self._ws = np.ones(shape=(self._n,), dtype=np.float64) * config['w_0']    # Content weight vector
+        self._ss = np.ones(shape=(self._n,), dtype=np.float64) * config['s_0']    # Content size vector
 
         # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
         self._c_type = config['c_type']
@@ -90,15 +93,17 @@ class DummyCachePolicy(RandomPolicy):
             # episodes
             self._total_experience_duration = 0.
 
-            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int64)   # Arrival number vector
             self._lambdas = np.array([0.] * self._n)                        # Arrival rate vector
         elif self._arrival_stats_type == 'zipf':
             self._lambdas = np.array([0.] + [1. / (float(i) ** self._z) for i in range(1, self._n)])
             self._lambdas = self._lambdas / np.sum(self._lambdas)
         else:
-            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int)   # Arrival number vector
-            self._taus = np.zeros(shape=(self._n,), dtype=np.float)         # Mean inter-arrival time vector
-            self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float)     # Inter-arrival time sum vector
+            self._arrival_nums = np.zeros(shape=(self._n,), dtype=np.int64)   # Arrival number vector
+            self._taus = np.zeros(shape=(self._n,), dtype=np.float64)         # Mean inter-arrival time vector
+            self._tau_sums = np.zeros(shape=(self._n,), dtype=np.float64)     # Inter-arrival time sum vector
+            if self._arrival_stats_estimate_type == 'unbiased-sampling':
+                self._tau_sums_squared = np.zeros(shape=(self._n,), dtype=np.float64)  # Sum of squared inter-arrival times
         if self._w_preprocess_type == 'lambda-as-w' or self._w_preprocess_type == 'lambda-weighted':
             # Set _ws[i] as zero if we use arrival rate as weight or re-weight ws by arrival rate
             self._ws = self._ws * 0.
@@ -155,8 +160,18 @@ class DummyCachePolicy(RandomPolicy):
         """
 
         if self._arrival_stats_type == 'inter-arrival-time':
-            # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
-            return 1. / max(self._taus[i], self._epsilon)
+            if self._arrival_stats_estimate_type == 'unbiased-sampling':
+                # Unbiased sampling estimation
+                if self._arrival_nums[i] > 1:
+                    mean_tau = self._taus[i]
+                    var_tau = (self._tau_sums_squared[i] / float(self._arrival_nums[i])) - (mean_tau ** 2)
+                    # Avoid divide-by-zero error
+                    return 1. / max(mean_tau - var_tau / mean_tau, self._epsilon)
+                else:
+                    return 1. / max(self._taus[i], self._epsilon)
+            else:
+                # Avoids divide-by-zero error by adopting _epsilon as a minimum denominator
+                return 1. / max(self._taus[i], self._epsilon)
         else:
             return self._lambdas[i]
 
@@ -174,7 +189,10 @@ class DummyCachePolicy(RandomPolicy):
             tau = env_time - self._last_arrival_times[i] if env_time > self._last_arrival_times[i] else self._epsilon
             self._arrival_nums[i] += 1
             self._tau_sums[i] += tau
-            if self._arrival_stats_estimate_type == 'moving-average':
+            if self._arrival_stats_estimate_type == 'unbiased-sampling':
+                self._tau_sums_squared[i] += tau ** 2
+                self._taus[i] = self._tau_sums[i] / float(self._arrival_nums[i])
+            elif self._arrival_stats_estimate_type == 'moving-average':
                 self._taus[i] = (1. - self._lr_arrival_stats) * self._taus[i] + self._lr_arrival_stats * tau
             else:
                 self._taus[i] = self._tau_sums[i] / float(self._arrival_nums[i])
@@ -199,3 +217,7 @@ class DummyCachePolicy(RandomPolicy):
     @property
     def utility_function(self):
         return self._u
+    
+    @property
+    def w_norm(self):
+        return self._w_norm

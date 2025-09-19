@@ -1,5 +1,12 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
+import sys
+import os
+
+# Add IcarusGym and project root to Python path
+sys.path.insert(0, '/home/labry/git/IcarusGym')
+sys.path.insert(0, '/home/labry/git/dehghan-cache')
+
 import experiments.experiment0.dehghan_lru.config_fig_5_mu as conf
 import ray
 import gymnasium as gym

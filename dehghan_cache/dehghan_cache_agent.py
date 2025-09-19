@@ -161,10 +161,6 @@ class DehghanCacheAlgorithm(Algorithm):
     def setup(self, config):
         """Setup the algorithm."""
         super().setup(config)
-        
-        # Set the default policy
-        self.config.policies = {"default_policy": (DehghanCachePolicy, None, None, None)}
-        self.config.policy_mapping_fn = lambda agent_id, episode, worker, **kwargs: "default_policy"
     
     @override(Algorithm)
     def training_step(self):

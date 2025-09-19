@@ -8,40 +8,46 @@ algorithm case. Of course, the self-act environment will ignore the random actio
 import logging
 
 from dehghan_cache.dummy_cache_policy import DummyCachePolicy
-from ray.rllib.agents.trainer import with_common_config
-from ray.rllib.agents.trainer_template import build_trainer
-from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
-from ray.rllib.execution.train_ops import TrainOneStep
-from ray.rllib.execution.metric_ops import StandardMetricsReporting
-from ray.rllib.evaluation.worker_set import WorkerSet
+from ray.rllib.algorithms.algorithm import Algorithm
+from ray.rllib.algorithms.algorithm_config import AlgorithmConfig
+from ray.rllib.utils.annotations import override
 
 
 logger = logging.getLogger(__name__)
 
 
-DEFAULT_CONFIG = with_common_config({
+# Default configuration for DummyCache
+DEFAULT_CONFIG = {
     'num_workers': 0,
     "rollout_fragment_length": 1,
-    "train_batch_size": 1,
+    'train_batch_size': 1,
     'framework': 'torch',
     'clip_actions': False,
-    'callbacks': None,          # Callbacks class for logging custom performance metrics
-    'callbacks_config': None,   # Configs for callbacks
+    'clip_rewards': False,          # Disable reward clipping
+    'callbacks': None,              # Callbacks class for logging custom performance metrics
+    'callbacks_config': None,       # Configs for callbacks
+    "checkpoint_json_indent": 4,    # Number of indentation of JSON document for checkpoint
 
     # Type of utility function: 'beta-fairness', 'fifo', and 'lru'. Default is 'beta-fairness'
     'utility_type': 'beta-fairness',
 
-    'utility_config': {  # Configs for utility function object
+    'utility_config': {             # Configs for utility function object
         # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
         'input': 'hit-probability',
 
         # Fairness parameter of beta fairness utility function (See the beginning of Section V in the ref. 1)
-        'beta': 1.
+        'beta': 1.,
+
+        # Value for normalizing weights when calculating the inverse of derivative of utility function. A proper weight
+        # normalization improves the convergence speed of online stochastic gradient control. If this value is set as
+        # 10, the weights are normalized so that the sum of weights becomes 10 in calculating the inverse of derivative
+        # of utility function. 0 means 'no-normalization'.
+        'w_norm': 0.
     },
 
-    'n': 16,    # Number of contents
-    'w_0': 1,   # Initial weight of each content
-    's_0': 1,   # Initial size of each content
+    'n': 16,        # Number of contents
+    'w_0': 1,       # Initial weight of each content
+    's_0': 1,       # Initial size of each content
 
     # Type of cost for extra storage: 'linear', 'cubic', 'square', and 'exponential' ('exp'). Default is 'linear'
     'c_type': 'linear',
@@ -63,20 +69,24 @@ DEFAULT_CONFIG = with_common_config({
     'arrival_stats_type': 'inter-arrival-time',
 
     'arrival_stats_config': {   # Configs for arrival statistics
-        # Type of estimation: 'total-average' and 'moving-average'. Effective only for 'inter-arrival-time' statistics
-        # type
+        # Type of estimation: 'total-average', 'moving-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
+        # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D
+        # in ref. Note that this parameter is effective only for 'inter-arrival-time' statistics type
         'estimate_type': 'total-average',
 
         'lr': 0.01,     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
         'z': 0.8        # Skewness parameter. Effective only for 'zipf' statistics type
-    },
-})
+    }
+}
 
 
 def validate_config(config: dict):
+    """Validate the configuration."""
     config['rollout_fragment_length'] = 1
     config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
+    config['framework'] = 'torch'
+    config['clip_actions'] = False
     config['utility_type'] = config['utility_type'].lower()
     config['utility_config']['input'] = config['utility_config']['input'].lower()
     config['c_type'] = config['c_type'].lower()
@@ -87,8 +97,11 @@ def validate_config(config: dict):
         logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
         config['utility_type'] = 'beta-fairness'
     if config['utility_config']['input'] not in ['hit-probability', 'hit-rate']:
-        logger.info('Utility function input is invalid. Setting default one: beta-fairness.')
+        logger.info('Utility function input is invalid. Setting default one: hit-probability.')
         config['utility_config']['input'] = 'hit-probability'
+    if config['utility_config']['w_norm'] < 0:
+        logger.info('Weight normalization value is invalid. Setting default one: 0.')
+        config['utility_config']['w_norm'] = 0.
     if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
         logger.info('Cost function type is invalid. Setting default one: linear.')
         config['c_type'] = 'linear'
@@ -98,27 +111,70 @@ def validate_config(config: dict):
     if config['arrival_stats_type'] not in ['inter-arrival-time', 'arrival-rate', 'zipf']:
         logger.info('Arrival statistics type is invalid. Setting default one: inter-arrival-time.')
         config['arrival_stats_type'] = 'inter-arrival-time'
-    if config['arrival_stats_config']['estimate_type'] not in ['total-average', 'moving-average']:
+    if config['arrival_stats_config']['estimate_type'] not in ['total-average', 'moving-average', 'unbiased-sampling']:
         logger.info('Arrival statistics estimate type is invalid. Setting default one: total-average.')
         config['arrival_stats_config']['estimate_type'] = 'total-average'
 
 
-def execution_plan(workers: WorkerSet, config: dict):
-    rollouts = ParallelRollouts(workers, mode="bulk_sync")
-    train_op = rollouts.combine(ConcatBatches(min_batch_size=
-                                              config['train_batch_size'])).for_each((TrainOneStep(workers)))
-    return StandardMetricsReporting(train_op, workers, config)
+class DummyCacheAlgorithmConfig(AlgorithmConfig):
+    """Custom config for DummyCache algorithm to override is_atari property."""
+    
+    @property
+    def is_atari(self):
+        """Override is_atari to prevent environment creation during config check."""
+        return False
 
 
-DummyCacheAgent = build_trainer(
-    name="DummyCache",
-    default_config=DEFAULT_CONFIG,
-    validate_config=validate_config,
-    default_policy=DummyCachePolicy,
-    get_policy_class=None,
-    validate_env=None,
-    before_init=None,
-    after_init=None,
-    before_evaluate_fn=None,
-    mixins=[],
-    execution_plan=execution_plan)
+class DummyCacheAlgorithm(Algorithm):
+    """DummyCache algorithm implementation for RLlib 2.8.1+."""
+    
+    @classmethod
+    def get_default_config(cls) -> AlgorithmConfig:
+        # Create config for RLlib 2.8.1+ - return the default config dict
+        config = DEFAULT_CONFIG.copy()
+        # Set the default policy
+        config['policies'] = {"default_policy": (DummyCachePolicy, None, None, None)}
+        config['policy_mapping_fn'] = lambda agent_id, episode, worker, **kwargs: "default_policy"
+        # Disable environment checking to avoid config issues
+        config['disable_env_checking'] = True
+        # Don't set env here to avoid is_atari check
+        return config
+    
+    @override(Algorithm)
+    def setup(self, config):
+        """Setup the algorithm."""
+        super().setup(config)
+        
+        # Set the default policy
+        self.config.policies = {"default_policy": (DummyCachePolicy, None, None, None)}
+        self.config.policy_mapping_fn = lambda agent_id, episode, worker, **kwargs: "default_policy"
+    
+    @property
+    def is_atari(self):
+        """Override is_atari to prevent environment creation during config check."""
+        return False
+    
+    @override(Algorithm)
+    def training_step(self):
+        """Perform one training step."""
+        # Get sample batches from workers
+        sample_batches = []
+        for worker in self.workers.local_worker():
+            sample_batch = worker.sample()
+            if sample_batch is not None:
+                sample_batches.append(sample_batch)
+        
+        # Train on the collected samples
+        train_results = {}
+        for sample_batch in sample_batches:
+            # Get the policy
+            policy = self.get_policy("default_policy")
+            
+            # Learn on the batch
+            policy.learn_on_batch(sample_batch)
+        
+        return train_results
+
+
+# For backward compatibility
+DummyCacheAgent = DummyCacheAlgorithm

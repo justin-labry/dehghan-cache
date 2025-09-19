@@ -1,6 +1,6 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-import gym
+import gymnasium as gym
 import logging
 import numpy as np
 
