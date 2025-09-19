@@ -34,8 +34,8 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
         if self._episode_seq_num == 0:
-            self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int)
-            self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int)
+            self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int32)
+            self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int32)
         self._episode_measurement_begin = self._policy.config['callbacks_config']['episode_measurement_begin']
         self._result_output_file_name = self._policy.config['callbacks_config']['result_output_file_name']
 
@@ -53,7 +53,7 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                        episode: MultiAgentEpisode, **kwargs):
         if self._episode_seq_num >= self._episode_measurement_begin:
-            is_ = np.array(range(1, self._policy.n), dtype=np.int)
+            is_ = np.array(range(1, self._policy.n), dtype=np.int32)
             hit_probs = np.array([float(self._hit_nums[i]) / float(self._request_nums[i])
                                   if self._request_nums[i] > 0 else 0. for i in range(1, self._policy.n)])
             np.savez(self._result_output_file_name, is_=is_, hit_probs=hit_probs)

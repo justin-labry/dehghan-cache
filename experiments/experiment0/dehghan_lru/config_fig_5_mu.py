@@ -12,14 +12,14 @@ NUM_EPISODES = 1    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 5                         # Number of contents (very small for testing)
+N_CONTENTS = 100                         # Number of contents (very small for testing)
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 1   # Number of sessions after warm-up period of simulation (very small for testing)
+WORKLOAD_N_MEASURED = N_CONTENTS * 10   # Number of sessions after warm-up period of simulation (very small for testing)
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
 RATE = 1.                               # Rate parameter
-CACHE_RATIO = 0.1                       # Ratio of cache per number of contents
+CACHE_RATIO = 0.3                       # Ratio of cache per number of contents
 
 # Size of sliding time window within which the hit probabilities are computed
 TAU = 1.
@@ -148,6 +148,10 @@ experiment['cache_policy']['name'] = 'ICARUSGYM_TTL'          # Specifies cache 
 experiment['cache_policy']['is_reset'] = IS_RESET
 
 experiment['cache_policy']['epsilon_b'] = 0.2   # Specifies marginal cache size ratio
+
+# Add default weight and size for observations (passed from strategy config)
+experiment['cache_policy']['default_weight'] = DEFAULT_WEIGHT
+experiment['cache_policy']['default_size'] = DEFAULT_SIZE
 
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %
                       (str(experiment['strategy']['name']), str(experiment['cache_policy']['name'])))

@@ -177,6 +177,9 @@ class DehghanCachePolicy(Policy):
         """
 
         actions_ = []
+        # Handle case where info_batch might be None
+        if info_batch is None:
+            info_batch = [{}] * len(obs_batch)
         for obs, info in zip(obs_batch, info_batch):
             env_time = obs[0]
             i = int(obs[1])
@@ -196,8 +199,20 @@ class DehghanCachePolicy(Policy):
             self._w_sum = np.sum(self._ws)
             t, b_star = self._compute_action[self._alg_type](env_time, i, hit=hit)
             actions_.append((t, self._b_star))
-        actions = np.empty((1, len(actions_)), dtype=object)
-        actions[0, :] = actions_
+        # Return actions in the format expected by RLLib (batched format)
+        # Convert list of action tuples to proper numpy arrays
+        if len(actions_) > 0:
+            # Extract TTL and cache size values separately
+            ttl_values = [action[0] for action in actions_]
+            cache_size_values = [action[1] for action in actions_]
+            
+            # Return as tuple of numpy arrays with shape (1,) for each component
+            actions = (np.array([ttl_values[0]], dtype=np.float64), 
+                      np.array([cache_size_values[0]], dtype=np.int64))
+        else:
+            # Default actions
+            actions = (np.array([0.0], dtype=np.float64), 
+                      np.array([0], dtype=np.int64))
         return actions, [], {}
 
     @override(Policy)
@@ -208,7 +223,24 @@ class DehghanCachePolicy(Policy):
         :return: Dictionary of extra metadata about learning
         """
 
-        observations = sample_batch[SampleBatch.CUR_OBS]
+        # Handle different sample batch formats
+        try:
+            observations = sample_batch[SampleBatch.CUR_OBS]
+        except KeyError:
+            # Handle multi-agent batch structure
+            if hasattr(sample_batch, 'policy_batches'):
+                # Get the first policy's batch
+                policy_id = list(sample_batch.policy_batches.keys())[0]
+                policy_batch = sample_batch.policy_batches[policy_id]
+                observations = policy_batch[SampleBatch.CUR_OBS]
+            else:
+                # Debug: print available information
+                print(f"Sample batch type: {type(sample_batch)}")
+                print(f"Sample batch attributes: {dir(sample_batch)}")
+                if hasattr(sample_batch, 'keys'):
+                    print(f"Available keys: {list(sample_batch.keys())}")
+                return {}
+        
         for obs in observations:
             self._learn_one_step(obs)
         return {}

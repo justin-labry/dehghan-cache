@@ -28,6 +28,7 @@ DEFAULT_CONFIG = {
     'train_batch_size': 1,
     'framework': 'torch',
     'clip_actions': False,
+    'clip_rewards': False,
     'callbacks': None,              # Callbacks class for logging custom performance metrics
     'callbacks_config': None,       # Configs for callbacks
     "checkpoint_json_indent": 4,    # Number of indentation of JSON document for checkpoint
@@ -155,7 +156,12 @@ class DehghanCacheAlgorithm(Algorithm):
     @classmethod
     def get_default_config(cls) -> AlgorithmConfig:
         # Create config for RLlib 2.8.1+ - return the default config dict
-        return DEFAULT_CONFIG
+        config = DEFAULT_CONFIG.copy()
+        # Set the default policy class - use PolicySpec format for RLLib 2.8.1+
+        from ray.rllib.policy.policy import PolicySpec
+        config['policies'] = {'default_policy': PolicySpec(policy_class=DehghanCachePolicy)}
+        config['policy_mapping_fn'] = lambda agent_id, episode, worker, **kwargs: 'default_policy'
+        return config
     
     @override(Algorithm)
     def setup(self, config):
@@ -165,16 +171,13 @@ class DehghanCacheAlgorithm(Algorithm):
     @override(Algorithm)
     def training_step(self):
         """Perform one training step."""
-        # Get sample batches from workers
-        sample_batches = []
-        for worker in self.workers.local_worker():
-            sample_batch = worker.sample()
-            if sample_batch is not None:
-                sample_batches.append(sample_batch)
+        # Get sample batch from local worker
+        local_worker = self.workers.local_worker()
+        sample_batch = local_worker.sample()
         
-        # Train on the collected samples
+        # Train on the collected sample
         train_results = {}
-        for sample_batch in sample_batches:
+        if sample_batch is not None:
             # Get the policy
             policy = self.get_policy("default_policy")
             

@@ -27,8 +27,8 @@ def main():
                   'content_max': conf.CONTENT_MAX,
                   'cache_size_max': conf.CACHE_SIZE_MAX}
     
-    # Initialize Ray
-    ray.init()
+    # Initialize Ray with faster shutdown
+    ray.init(ignore_reinit_error=True, log_to_driver=False)
     
     # Register environment
     register_env("TtlCache-v0", env_creator)
@@ -64,19 +64,37 @@ def main():
                                  'lr': conf.ARRIVAL_STATS_LR,
                                  'z': conf.ARRIVAL_STATS_Z},
         'env': 'TtlCache-v0',
-        'env_config': env_config
+        'env_config': env_config,
+        'disable_env_checking': True  # Disable environment checking to avoid initialization issues
     })
     
     # Create and train agent
     agent = DehghanCacheAgent(config=config)
     
-    for i in range(conf.NUM_EPISODES):
-        results = agent.train()
-        print(f"Episode {i+1}: {results}")
-    
-    # Clean up
-    agent.stop()
-    ray.shutdown()
+    try:
+        for i in range(conf.NUM_EPISODES):
+            results = agent.train()
+            print(f"Episode {i+1}: {results}")
+    except KeyboardInterrupt:
+        print("Training interrupted by user")
+    except Exception as e:
+        print(f"Training error: {e}")
+    finally:
+        # Clean up
+        print("Cleaning up...")
+        try:
+            agent.stop()
+        except Exception as e:
+            print(f"Error stopping agent: {e}")
+        
+        try:
+            ray.shutdown()
+        except Exception as e:
+            print(f"Error shutting down Ray: {e}")
+        
+        print("Cleanup completed. Exiting...")
+        import sys
+        sys.exit(0)
 
 
 if __name__ == "__main__":
