@@ -13,18 +13,16 @@ Evaluation Review, vol. 45, no. 2, pp. 21-23, Sept. 2017.
 import logging
 
 from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
-from ray.rllib.agents.trainer import with_common_config
-from ray.rllib.agents.trainer_template import build_trainer
-from ray.rllib.execution.rollout_ops import ParallelRollouts, ConcatBatches
-from ray.rllib.execution.train_ops import TrainOneStep
-from ray.rllib.execution.metric_ops import StandardMetricsReporting
-from ray.rllib.evaluation.worker_set import WorkerSet
+from ray.rllib.algorithms.algorithm import Algorithm
+from ray.rllib.algorithms.algorithm_config import AlgorithmConfig
+from ray.rllib.utils.annotations import override
 
 
 logger = logging.getLogger(__name__)
 
 
-DEFAULT_CONFIG = with_common_config({
+# Default configuration for DehghanCache
+DEFAULT_CONFIG = {
     'num_workers': 0,
     "rollout_fragment_length": 1,
     'train_batch_size': 1,
@@ -102,10 +100,11 @@ DEFAULT_CONFIG = with_common_config({
 
     # Size of brute-force searching for computing elastic cache size. Effective for when 'is_elastic_b' key is True
     'brute_margin': 10
-})
+}
 
 
 def validate_config(config: dict):
+    """Validate the configuration."""
     config['rollout_fragment_length'] = 1
     config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
@@ -125,7 +124,7 @@ def validate_config(config: dict):
         logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
         config['utility_type'] = 'beta-fairness'
     if config['utility_config']['input'] not in ['hit-probability', 'hit-rate']:
-        logger.info('Utility function input is invalid. Setting default one: beta-fairness.')
+        logger.info('Utility function input is invalid. Setting default one: hit-probability.')
         config['utility_config']['input'] = 'hit-probability'
     if config['utility_config']['w_norm'] < 0:
         logger.info('Weight normalization value is invalid. Setting default one: 0.')
@@ -150,22 +149,44 @@ def validate_config(config: dict):
         config['is_reset'] = True
 
 
-def execution_plan(workers: WorkerSet, config: dict):
-    rollouts = ParallelRollouts(workers, mode="bulk_sync")
-    train_op = rollouts.combine(ConcatBatches(min_batch_size=
-                                              config['train_batch_size'])).for_each((TrainOneStep(workers)))
-    return StandardMetricsReporting(train_op, workers, config)
+class DehghanCacheAlgorithm(Algorithm):
+    """DehghanCache algorithm implementation for RLlib 2.8.1+."""
+    
+    @classmethod
+    def get_default_config(cls) -> AlgorithmConfig:
+        # Create config for RLlib 2.8.1+ - return the default config dict
+        return DEFAULT_CONFIG
+    
+    @override(Algorithm)
+    def setup(self, config):
+        """Setup the algorithm."""
+        super().setup(config)
+        
+        # Set the default policy
+        self.config.policies = {"default_policy": (DehghanCachePolicy, None, None, None)}
+        self.config.policy_mapping_fn = lambda agent_id, episode, worker, **kwargs: "default_policy"
+    
+    @override(Algorithm)
+    def training_step(self):
+        """Perform one training step."""
+        # Get sample batches from workers
+        sample_batches = []
+        for worker in self.workers.local_worker():
+            sample_batch = worker.sample()
+            if sample_batch is not None:
+                sample_batches.append(sample_batch)
+        
+        # Train on the collected samples
+        train_results = {}
+        for sample_batch in sample_batches:
+            # Get the policy
+            policy = self.get_policy("default_policy")
+            
+            # Learn on the batch
+            policy.learn_on_batch(sample_batch)
+        
+        return train_results
 
 
-DehghanCacheAgent = build_trainer(
-    name="DehghanCache",
-    default_config=DEFAULT_CONFIG,
-    validate_config=validate_config,
-    default_policy=DehghanCachePolicy,
-    get_policy_class=None,
-    validate_env=None,
-    before_init=None,
-    after_init=None,
-    before_evaluate_fn=None,
-    mixins=[],
-    execution_plan=execution_plan)
+# For backward compatibility
+DehghanCacheAgent = DehghanCacheAlgorithm

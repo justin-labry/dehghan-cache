@@ -137,11 +137,11 @@ experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placem
 # experiment['cache_placement']['network_cache'] == 0.05, the cache size of each node becomes 5
 experiment['cache_placement']['network_cache'] = CACHE_RATIO
 
-experiment['strategy']['name'] = 'DEHGHAN_LCE'              # Specifies cache strategy
+experiment['strategy']['name'] = 'ICARUSGYM_LCE'              # Specifies cache strategy
 experiment['strategy']['tau'] = TAU                         # Tau parameter of self-act LCE strategy
 experiment['strategy']['default_weight'] = DEFAULT_WEIGHT   # Default weight of contents
 experiment['strategy']['default_size'] = DEFAULT_SIZE       # Default size of contents
-experiment['cache_policy']['name'] = 'DEHGHAN_TTL'          # Specifies cache policy
+experiment['cache_policy']['name'] = 'ICARUSGYM_TTL'          # Specifies cache policy
 
 # Indicates TTL is reset when a content is hit. If it is True, the expiration time is extended for each cache hit
 experiment['cache_policy']['is_reset'] = IS_RESET

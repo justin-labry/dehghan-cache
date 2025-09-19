@@ -10,7 +10,7 @@ Evaluation Review, vol. 45, no. 2, pp. 21-23, Sept. 2017.
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
-import gym
+import gymnasium as gym
 import h5py
 import json
 import logging
@@ -292,7 +292,7 @@ class DehghanCachePolicy(Policy):
         :param export_dir: Local writable directory
         """
 
-        is_filtered = list(filter(lambda i: self._ts[i] > 0, range(0, self._n_content)))
+        is_filtered = list(filter(lambda i: self._ts[i] > 0, range(0, self._n)))
         checkpoint = {'is': [str(i) for i in is_filtered],
                       'ws': [str(self._ws[i]) for i in is_filtered],
                       'ss': [str(self._ss[i]) for i in is_filtered],
@@ -341,22 +341,22 @@ class DehghanCachePolicy(Policy):
         """
 
         with h5py.File(import_file, 'r') as f:
-            self._ws = f['/deghghan_cache_policy/ws']
-            self._ss = f['/deghghan_cache_policy/ss']
-            self._hs = f['/deghghan_cache_policy/hs']
-            self._rs = f['/deghghan_cache_policy/rs']
-            self._ts = f['/deghghan_cache_policy/ts']
-            self._ks = f['/deghghan_cache_policy/ks']
-            self._b = f['/deghghan_cache_policy/b']
-            self._b_star = f['/deghghan_cache_policy/b_star']
-            self._alpha = f['/deghghan_cache_policy/alpha']
-            self._checkpoint_json_indent = f['/deghghan_cache_policy'].attrs['checkpoint_json_indent']
-            self._is_reset = f['/deghghan_cache_policy'].attrs['is_reset']
-            self._alg_type = f['/deghghan_cache_policy'].attrs['alg_type']
-            self._utility_type = f['/deghghan_cache_policy'].attrs['utility_type']
+            self._ws = f['/dehghan_cache_policy/ws'][:]
+            self._ss = f['/dehghan_cache_policy/ss'][:]
+            self._hs = f['/dehghan_cache_policy/hs'][:]
+            self._rs = f['/dehghan_cache_policy/rs'][:]
+            self._ts = f['/dehghan_cache_policy/ts'][:]
+            self._ks = f['/dehghan_cache_policy/ks'][:]
+            self._b = f['/dehghan_cache_policy/b'][()]
+            self._b_star = f['/dehghan_cache_policy/b_star'][()]
+            self._alpha = f['/dehghan_cache_policy/alpha'][()]
+            self._checkpoint_json_indent = f['/dehghan_cache_policy'].attrs['checkpoint_json_indent']
+            self._is_reset = f['/dehghan_cache_policy'].attrs['is_reset']
+            self._alg_type = f['/dehghan_cache_policy'].attrs['alg_type']
+            self._utility_type = f['/dehghan_cache_policy'].attrs['utility_type']
             self._utility_input = f['/dehghan_cache_policy'].attrs['utility_config/input']
             self._beta = f['/dehghan_cache_policy'].attrs['utility_config/beta']
-            self._epsilon = f['/deghghan_cache_policy'].attrs['epsilon']
+            self._epsilon = f['/dehghan_cache_policy'].attrs['epsilon']
             self._n = f['/deghghan_cache_policy'].attrs['n']
             self._c_type = f['/deghghan_cache_policy'].attrs['c_type']
             self._c_coeff = f['/deghghan_cache_policy'].attrs['c_coeff']

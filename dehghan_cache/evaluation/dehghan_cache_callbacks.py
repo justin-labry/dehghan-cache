@@ -5,9 +5,9 @@ import numpy as np
 
 from dehghan_cache.cost_function import compute_c
 from dehghan_cache.from_contribs.util import inheritdoc
-from ray.rllib.agents.callbacks import DefaultCallbacks
+from ray.rllib.algorithms.callbacks import DefaultCallbacks
 from ray.rllib.env import BaseEnv
-from ray.rllib.evaluation import MultiAgentEpisode, RolloutWorker
+from ray.rllib.evaluation import Episode, RolloutWorker
 from ray.rllib.policy import Policy
 from typing import Dict
 
@@ -25,7 +25,7 @@ class DehghanCacheCallbacks(DefaultCallbacks):
 
     @inheritdoc(DefaultCallbacks)
     def on_episode_start(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
-                         episode: MultiAgentEpisode, **kwargs):
+                         episode: Episode, **kwargs):
         self._policy = policies['default_policy']
         self._c_type = self._policy.config['c_type']
         self._c_coeff = self._policy.config['c_coeff']
