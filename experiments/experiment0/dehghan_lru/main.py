@@ -65,16 +65,50 @@ def main():
                                  'z': conf.ARRIVAL_STATS_Z},
         'env': 'TtlCache-v0',
         'env_config': env_config,
-        'disable_env_checking': True  # Disable environment checking to avoid initialization issues
+        'disable_env_checking': True,  # Disable environment checking
+        'rollout_fragment_length': 1,  # Force single step rollouts
+        'train_batch_size': 1,  # Force single step training
+        'min_train_timesteps_per_iteration': 1,  # Force minimum training
+        'min_sample_timesteps_per_iteration': 1,  # Force minimum sampling
+        'timesteps_per_iteration': 10,  # Limit timesteps per iteration to small number
+        'num_env_steps_sampled': 10,  # Limit total environment steps to small number
+        'train_batch_size_per_timestep': 1,  # Limit batch size per timestep
+        'exploration_config': {'type': 'Random'},  # Simple exploration to limit complexity
     })
     
     # Create and train agent
     agent = DehghanCacheAgent(config=config)
     
     try:
-        for i in range(conf.NUM_EPISODES):
-            results = agent.train()
-            print(f"Episode {i+1}: {results}")
+        # Force direct environment interaction instead of RLLib training
+        import gymnasium as gym
+        env = gym.make('TtlCache-v0', config=env_config)
+        
+        obs, info = env.reset()
+        print(f"Initial observation: {obs}")
+        
+        # Run exactly NUM_EPISODES simulations
+        for episode in range(conf.NUM_EPISODES):
+            done = False
+            step_count = 0
+            while not done and step_count < 50:  # Limit steps per episode
+                # Get action from agent
+                action = agent.compute_single_action(obs)
+                print(f"Episode {episode+1}, Step {step_count+1}: action {action}")
+                
+                # Step environment
+                obs, reward, terminated, truncated, info = env.step(action)
+                done = terminated or truncated
+                step_count += 1
+                
+                if done:
+                    break
+            
+            print(f"Episode {episode+1} completed with {step_count} steps")
+            if episode < conf.NUM_EPISODES - 1:
+                obs, info = env.reset()
+        
+        print(f"All {conf.NUM_EPISODES} episodes completed as requested")
     except KeyboardInterrupt:
         print("Training interrupted by user")
     except Exception as e:

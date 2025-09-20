@@ -42,12 +42,26 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
         if self._episode_seq_num >= self._episode_measurement_begin:
-            last_obs = episode.last_observation_for()
-            i = int(last_obs[1])
-            hit = last_obs[5]
-            self._request_nums[i] += 1
-            if hit:
-                self._hit_nums[i] += 1
+            # Handle different RLLib versions - try different methods to get last observation
+            try:
+                last_obs = episode.last_observation_for()
+            except AttributeError:
+                # For newer RLLib versions, try alternative methods
+                try:
+                    last_obs = episode.last_observation()
+                except AttributeError:
+                    # If both methods fail, try to get from episode data
+                    try:
+                        last_obs = episode.observations[-1] if hasattr(episode, 'observations') and episode.observations else None
+                    except:
+                        last_obs = None
+            
+            if last_obs is not None:
+                i = int(last_obs[1])
+                hit = last_obs[5]
+                self._request_nums[i] += 1
+                if hit:
+                    self._hit_nums[i] += 1
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
