@@ -92,7 +92,7 @@ def main():
             done = False
             step_count = 0
             while not done and step_count < 50:  # Limit steps per episode
-                # Get action from agent
+                # Get action from agent (without training to avoid hanging)
                 action = agent.compute_single_action(obs)
                 print(f"Episode {episode+1}, Step {step_count+1}: action {action}")
                 
@@ -105,8 +105,11 @@ def main():
                     break
             
             print(f"Episode {episode+1} completed with {step_count} steps")
+            # Reset environment for next episode
             if episode < conf.NUM_EPISODES - 1:
+                print(f"Resetting environment for Episode {episode+2}")
                 obs, info = env.reset()
+                print(f"Environment reset completed for Episode {episode+2}")
         
         print(f"All {conf.NUM_EPISODES} episodes completed as requested")
     except KeyboardInterrupt:

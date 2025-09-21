@@ -175,7 +175,7 @@ class DehghanCachePolicy(Policy):
         info (dict): dictionary of extra feature batches, if any, with shape like {"f1": [BATCH_SIZE, ...],
         "f2": [BATCH_SIZE, ...]}
         """
-
+        logger.info(f"Computing actions for batch of size {len(obs_batch)}")
         actions_ = []
         # Handle case where info_batch might be None
         if info_batch is None:
@@ -459,7 +459,7 @@ class DehghanCachePolicy(Policy):
             log-likelihoods (np.ndarray): Batch of log probs/likelihoods, with
                 shape: [BATCH_SIZE].
         """
-
+        logger.info(f"Computing log-likelihoods for batch of size {len(actions)}")
         pass
 
     def w(self, i):
@@ -523,7 +523,7 @@ class DehghanCachePolicy(Policy):
         :param i: Content ID
         :return: Tuple of TTL for content i and cache size
         """
-
+        logger.info(f"Computing action for content {i} at time {env_time}")
         s = self._ss[i]
         h = self._hs[i]
         r = self._rs[i]
@@ -541,7 +541,9 @@ class DehghanCachePolicy(Policy):
         c_prime = self._compute_c_prime(self._b_star - self._b)
 
         # Gradient ascent control (See Section VII-B of the ref. 1)
-        self._ts[i] = max(0., t + k * (u_prime - s * c_prime))
+        # Ensure TTL is always positive and reasonable
+        new_ttl = t + k * (u_prime - s * c_prime)
+        self._ts[i] = max(0.1, new_ttl)  # Minimum TTL of 0.1 to avoid numerical issues
 
         self._hs[i] = self._compute_h(i)  # Hit probability of content i
         self._rs[i] = self._hs[i] / self._estimate_lambda(i)
@@ -577,9 +579,11 @@ class DehghanCachePolicy(Policy):
         h = np.clip(np.array(h), 0., 1. - self._epsilon).item()
 
         if self._is_reset:  # Update of t_{i} (See Eq. (15) in Section VII-A of the ref. 1)
-            self._ts[i] = -1. / lambda_ * math.log(1. - h)
+            new_ttl = -1. / lambda_ * math.log(1. - h)
+            self._ts[i] = max(0.1, new_ttl)  # Minimum TTL of 0.1
         else:
-            self._ts[i] = -1. / lambda_ * (1. - 1. / (1. - h))
+            new_ttl = -1. / lambda_ * (1. - 1. / (1. - h))
+            self._ts[i] = max(0.1, new_ttl)  # Minimum TTL of 0.1
         return self._ts[i], self._b_star
 
     def _compute_action_primal_dual(self, env_time, i, hit) -> tuple:
@@ -601,10 +605,12 @@ class DehghanCachePolicy(Policy):
         else:
             delta = self._u.compute_u_prime_inverse(i, alpha * s / lambda_) / lambda_
         if hit:  # Gradient ascent control for t_{i} (See Eq. (16) in the ref.)
-            self._ts[i] = t - (1. - delta)
+            new_ttl = t - (1. - delta)
+            self._ts[i] = max(0.1, new_ttl)  # Minimum TTL of 0.1
             # self._ts[i] = t - (alpha * self._ss[i] - lambda_) / max(alpha * self._ss[i], self._epsilon)
         else:
-            self._ts[i] = t + delta
+            new_ttl = t + delta
+            self._ts[i] = max(0.1, new_ttl)  # Minimum TTL of 0.1
             # self._ts[i] = t + lambda_ / max(alpha * self._ss[i], self._epsilon)
         self._hs[i] = self._compute_h(i)    # Hit probability of content i
         return self._ts[i], self._b_star

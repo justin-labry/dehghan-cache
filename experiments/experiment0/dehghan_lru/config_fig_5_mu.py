@@ -8,11 +8,11 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 2    # Number of episodes to evaluate
+NUM_EPISODES = 3    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 10                         # Number of contents (very small for testing)
+N_CONTENTS = 50                         # Number of contents (very small for testing)
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_N_MEASURED = N_CONTENTS * 1   # Number of sessions after warm-up period of simulation (very small for testing)
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
@@ -34,7 +34,7 @@ TTLSIM_CONFIG_PATH = 'config_fig_5_mu.py'   # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'             # Icarus simulation output
 TTL_MAX = np.inf                            # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                    # Maximum content ID
-CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
+CACHE_SIZE_MAX = int(CONTENT_MAX * CACHE_RATIO)  # Maximum cache size (rounded to integer)
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
