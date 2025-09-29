@@ -224,6 +224,7 @@ class DehghanCachePolicy(Policy):
         """
 
         # Handle different sample batch formats
+        logger.debug(f"DehghanCachePolicy learn_on_batch")
         try:
             observations = sample_batch[SampleBatch.CUR_OBS]
         except KeyError:
