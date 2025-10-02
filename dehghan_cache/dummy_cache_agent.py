@@ -143,11 +143,8 @@ class DummyCacheAlgorithm(Algorithm):
     @override(Algorithm)
     def setup(self, config):
         """Setup the algorithm."""
+        # Policies are already set in get_default_config, no need to set them here
         super().setup(config)
-        
-        # Set the default policy
-        self.config.policies = {"default_policy": (DummyCachePolicy, None, None, None)}
-        self.config.policy_mapping_fn = lambda agent_id, episode, worker, **kwargs: "default_policy"
     
     @property
     def is_atari(self):
@@ -157,22 +154,39 @@ class DummyCacheAlgorithm(Algorithm):
     @override(Algorithm)
     def training_step(self):
         """Perform one training step."""
+        logger.info('training_step started')
         # Get sample batches from workers
         sample_batches = []
-        for worker in self.workers.local_worker():
+        for worker in [self.workers.local_worker()]:
+            logger.info('calling worker.sample()')
             sample_batch = worker.sample()
+            logger.info('worker.sample() returned')
             if sample_batch is not None:
                 sample_batches.append(sample_batch)
         
+        logger.info('collected %d sample batches', len(sample_batches))
         # Train on the collected samples
         train_results = {}
         for sample_batch in sample_batches:
             # Get the policy
             policy = self.get_policy("default_policy")
             
+            # Extract the policy's batch from MultiAgentBatch
+            if hasattr(sample_batch, 'policy_batches'):
+                # MultiAgentBatch - extract the batch for our policy
+                if "default_policy" in sample_batch.policy_batches:
+                    policy_batch = sample_batch.policy_batches["default_policy"]
+                else:
+                    logger.warning(f'default_policy not found in policy_batches. Keys: {list(sample_batch.policy_batches.keys())}')
+                    continue
+            else:
+                # Already a single policy batch
+                policy_batch = sample_batch
+            
             # Learn on the batch
-            policy.learn_on_batch(sample_batch)
+            policy.learn_on_batch(policy_batch)
         
+        logger.info('training_step completed')
         return train_results
 
 

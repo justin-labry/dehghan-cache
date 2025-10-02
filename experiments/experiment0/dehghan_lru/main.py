@@ -90,7 +90,7 @@ def main():
         for episode in range(conf.NUM_EPISODES):
             done = False
             step_count = 0
-            while not done and step_count < 500:  # Limit steps per episode
+            while not done and step_count < conf.N_CONTENTS+1:  # Limit steps per episode
                 # Get action from agent (without training to avoid hanging)
                 action = agent.compute_single_action(obs)
                 print(f"Episode {episode+1}, Step {step_count+1}: action {action}")

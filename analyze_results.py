@@ -12,6 +12,42 @@ from pathlib import Path
 import argparse
 from datetime import datetime
 
+# 파일 상단 import 근처에 추가
+import matplotlib
+from matplotlib import font_manager, rcParams
+
+def setup_korean_font():
+    # 헤드리스 환경이면(서버) Agg 백엔드 사용
+    try:
+        matplotlib.use("Agg")
+    except Exception:
+        pass
+
+    # 선호 순서대로 후보 지정
+    candidates = [
+        "NanumGothic",
+        "Noto Sans CJK KR",
+        "Noto Sans KR",
+        "Malgun Gothic",   # Windows
+        "AppleGothic",     # macOS
+    ]
+    installed = {f.name for f in font_manager.fontManager.ttflist}
+    for name in candidates:
+        if name in installed:
+            rcParams["font.family"] = name
+            break
+    else:
+        print("⚠️ 한국어 폰트가 설치되어 있지 않습니다. "
+              "fonts-nanum 또는 fonts-noto-cjk를 설치하세요.")
+
+    # 한글 + 음수 기호 깨짐 방지
+    rcParams["axes.unicode_minus"] = False
+
+    # 내보낼 때 글꼴을 벡터/유니코드로 유지 (PDF/PS용, PNG에도 무해)
+    rcParams["pdf.fonttype"] = 42
+    rcParams["ps.fonttype"] = 42
+
+
 def load_pickle_results(pickle_path):
     """pickle 파일 로드"""
     with open(pickle_path, 'rb') as f:
@@ -170,6 +206,9 @@ def print_analysis_summary(data):
         print(f"   - {policy}: {count}개 실험, 평균 {avg_hit:.2f}% 히트율")
 
 def main():
+
+    setup_korean_font()
+    
     parser = argparse.ArgumentParser(description='IcarusGym 결과 분석 도구')
     parser.add_argument('pickle_file', nargs='?', default='result.pickle',
                        help='분석할 pickle 파일 경로 (기본: result.pickle)')

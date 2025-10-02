@@ -1,5 +1,11 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
+import sys
+
+# Add IcarusGym and project root to Python path
+sys.path.insert(0, '/home/labry/git/IcarusGym')
+sys.path.insert(0, '/home/labry/git/dehghan-cache')
+
 import dehghan_cache.evaluation.numerical as numerical
 import numpy as np
 
@@ -9,7 +15,7 @@ def compute_hit_probs(output_file_names, z, ns, bs, alg_type, utility_type, alph
         n, b, alpha, output_file_name = ns[i], bs[i], alphas[i], output_file_names[i]
         ws = np.array([1. / (float(i) ** z) for i in range(1, n + 1)])
         ws = ws / np.sum(ws)
-        ss = np.ones(shape=(n,), dtype=np.int)
+        ss = np.ones(shape=(n,), dtype=int)
         t_c = 1. / alpha
         hit_probs = numerical.compute_hit_probs(ws, ss, b, alg_type=alg_type, t_c=t_c)
         hit_probs_ = numerical.compute_hit_probs(ws, ss, b, alg_type='utility-driven', utility_type=utility_type,

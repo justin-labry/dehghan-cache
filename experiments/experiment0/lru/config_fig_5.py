@@ -6,13 +6,14 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 2    # Number of episodes to evaluate
+NUM_EPISODES = 2
+    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 10000                      # Number of contents
+N_CONTENTS = 100                      # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
+WORKLOAD_N_MEASURED = N_CONTENTS * 1   # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
@@ -105,8 +106,9 @@ experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placem
 # experiment['cache_placement']['network_cache'] == 0.05, the cache size of each node becomes 5
 experiment['cache_placement']['network_cache'] = CACHE_RATIO
 
-experiment['strategy']['name'] = 'SELF_ACT_LCE'     # Specifies cache strategy
+experiment['strategy']['name'] = 'PASSIVE_ICARUSGYM_LCE'     # Specifies cache strategy for GymProxy
 experiment['strategy']['tau'] = TAU                 # Tau parameter of self-act LCE strategy
+experiment['strategy']['content_max'] = N_CONTENTS  # Maximum content ID for PassiveIcarusGymLce
 experiment['cache_policy']['name'] = 'LRU'          # Specifies cache policy
 
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %

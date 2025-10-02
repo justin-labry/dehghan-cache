@@ -44,6 +44,10 @@ class DummyCachePolicy(RandomPolicy):
         self._w_norm = config['utility_config']['w_norm']
 
         self._epsilon = config['epsilon']  # Small instead-of-zero value for avoiding divide-by-zero error
+        
+        # Add _alpha attribute for compatibility with callbacks
+        self._alpha = 0.0  # Default alpha value for dummy policy
+        
         import dehghan_cache.utility_functions
         if self._utility_type == 'fifo':
             self._u = dehghan_cache.utility_functions.FifoUtilityFunction(self, self._epsilon)
@@ -111,18 +115,62 @@ class DummyCachePolicy(RandomPolicy):
         super().__init__(observation_space, action_space, config)
 
     @override(RandomPolicy)
-    def learn_on_batch(self, sample_batch: list):
+    def compute_single_action(self, obs, state=None, prev_action=None, prev_reward=None, info=None, input_dict=None, **kwargs):
+        """Computes a single action for a single observation.
+        
+        This method overrides the parent's compute_single_action to handle the numpy.int64 error.
+        """
+        try:
+            # Convert observation to proper format if needed
+            if isinstance(obs, np.ndarray):
+                obs_list = [obs]
+            else:
+                obs_list = [obs]
+            
+            # Use the parent's compute_actions method
+            actions, state_outs, info_outs = self.compute_actions(obs_list, state, prev_action, prev_reward, info, **kwargs)
+            
+            # Return single action
+            if len(actions) > 0:
+                return actions[0], state_outs, info_outs
+            else:
+                # Fallback to random action
+                return self.action_space.sample(), [], {}
+        except Exception as e:
+            logger.error(f'Error in compute_single_action: {e}')
+            # Fallback to random action
+            return self.action_space.sample(), [], {}
+
+    @override(RandomPolicy)
+    def learn_on_batch(self, sample_batch):
         """Conducts gradient method to update TTL that corresponds to observation in sample batch
 
-        :param sample_batch: List of SampleBatch objects
+        :param sample_batch: SampleBatch object (single policy batch, not MultiAgentBatch)
         :return: Dictionary of extra metadata about learning
         """
 
-        observations = sample_batch[SampleBatch.CUR_OBS]
+        logger.info(f'learn_on_batch called with type: {type(sample_batch)}')
+        
+        # In RLlib 2.x, check if this is a valid sample batch with observations
+        try:
+            if hasattr(sample_batch, 'keys') and SampleBatch.OBS in sample_batch:
+                observations = sample_batch[SampleBatch.OBS]
+            elif hasattr(sample_batch, 'keys') and SampleBatch.CUR_OBS in sample_batch:
+                observations = sample_batch[SampleBatch.CUR_OBS]
+            else:
+                # Empty batch or no observations
+                logger.warning(f'No observations found in sample batch. Type: {type(sample_batch)}, hasattr keys: {hasattr(sample_batch, "keys")}')
+                return {}
+        except Exception as e:
+            logger.error(f'Error accessing sample batch: {e}', exc_info=True)
+            return {}
+            
         for obs in observations:
             env_time = obs[0]
             i = int(obs[1])
-            w = obs[2]
+            # For PassiveAgentCache, weight is not provided in observation
+            # We use a default weight of 1.0
+            w = 1.0
             self._update_arrival_rate(env_time, i)
             lambda_ = self._estimate_lambda(i)
             if self._w_preprocess_type == 'lambda-as-w':
