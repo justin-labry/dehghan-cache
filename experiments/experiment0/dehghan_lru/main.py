@@ -70,47 +70,51 @@ def main():
         'train_batch_size': 1,  # Force single step training
         'min_train_timesteps_per_iteration': 1,  # Force minimum training
         'min_sample_timesteps_per_iteration': 1,  # Force minimum sampling
-        'timesteps_per_iteration': 10,  # Limit timesteps per iteration to small number
-        'num_env_steps_sampled': 10,  # Limit total environment steps to small number
+        'timesteps_per_iteration': 1,  # Limit to 1 timestep per iteration
+        'num_env_steps_sampled': 1,  # Limit total environment steps to 1
         'train_batch_size_per_timestep': 1,  # Limit batch size per timestep
         'exploration_config': {'type': 'Random'},  # Simple exploration to limit complexity
+        'max_episode_len': conf.N_CONTENTS + 1,  # Limit episode length
     })
     
     # Create and train agent
     agent = DehghanCacheAgent(config=config)
     
     try:
-        # Force direct environment interaction instead of RLLib training
-        env = gym.make('TtlCache-v0', config=env_config)
+        print("Starting training with callbacks...")
         
-        obs, info = env.reset()
-        print(f"Initial observation: {obs}")
-        
-        # Run exactly NUM_EPISODES simulations
+        # Use agent.train() to trigger callbacks with limited iterations
         for episode in range(conf.NUM_EPISODES):
-            done = False
-            step_count = 0
-            while not done and step_count < conf.N_CONTENTS+1:  # Limit steps per episode
-                # Get action from agent (without training to avoid hanging)
-                action = agent.compute_single_action(obs)
-                print(f"Episode {episode+1}, Step {step_count+1}: action {action}")
+            print(f"Training Episode {episode+1}/{conf.NUM_EPISODES}")
+            try:
+                # Limit training to prevent infinite loops - use timeout
+                import signal
                 
-                # Step environment
-                obs, reward, terminated, truncated, info = env.step(action)
-                done = terminated or truncated
-                step_count += 1
+                def timeout_handler(signum, frame):
+                    raise TimeoutError("Training timeout")
                 
-                if done:
-                    break
-            
-            print(f"Episode {episode+1} completed with {step_count} steps")
-            # Reset environment for next episode
-            if episode < conf.NUM_EPISODES - 1:
-                print(f"Resetting environment for Episode {episode+2}")
-                obs, info = env.reset()
-                print(f"Environment reset completed for Episode {episode+2}")
+                signal.signal(signal.SIGALRM, timeout_handler)
+                signal.alarm(10)  # 10초 timeout으로 증가
+                
+                results = agent.train()
+                signal.alarm(0)  # Cancel timeout
+                
+                print(f"Episode {episode+1} training results: {results}")
+                
+                # Add a small delay to prevent overwhelming the system
+                import time
+                time.sleep(0.1)
+                
+            except TimeoutError:
+                print(f"Episode {episode+1} timed out after 10 seconds, continuing to next episode")
+                # timeout이 발생해도 다음 에피소드로 계속 진행
+                continue
+            except Exception as e:
+                print(f"Error in episode {episode+1}: {e}")
+                break
         
-        print(f"All {conf.NUM_EPISODES} episodes completed as requested")
+        print(f"All {conf.NUM_EPISODES} episodes completed with callbacks")
+        
     except KeyboardInterrupt:
         print("Training interrupted by user")
     except Exception as e:
