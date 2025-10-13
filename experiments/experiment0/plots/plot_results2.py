@@ -98,11 +98,11 @@ def plot_results_fifo_fig_5_mu():
 
 
 def plot_results_fifo_fig_5_zipf():
-    input_file_numerical = ('/home/labry/git/dehghan-cache/experiments/experiment0/numerical/' +
+    input_file_numerical = ('/home/labry/git/dehghan-cache/' +
                             'results_fifo_fig_5.npz')
-    input_file_simulation_0 = ('/home/labry/git/dehghan-cache/experiments/experiment0/fifo/' +
+    input_file_simulation_0 = ('/home/labry/git/dehghan-cache/' +
                                'results_fifo_fig_5.npz')
-    input_file_simulation_1 = ('/home/labry/git/dehghan-cache/experiments/experiment0/dehghan_fifo/' +
+    input_file_simulation_1 = ('/home/labry/git/dehghan-cache/' +
                                'results_dehghan_fifo_fig_5_zipf.npz')
     output_file = 'results_fifo_fig_5_zipf.png'
     labels = ['FIFO (Numerical)', 'FIFO (Simulation)', 'Utility-driven FIFO (Numerical)',
@@ -184,7 +184,7 @@ if __name__ == "__main__":
     plot_results_lru_fig_5_mu()
     plot_results_lru_fig_5_zipf()
     plot_results_fifo_fig_5_mu()
-    # plot_results_fifo_fig_5_zipf()
+    plot_results_fifo_fig_5_zipf()
     # plot_results_prop_fair_fig_5_mu()
     # plot_results_prop_fair_fig_5_zipf()
     # plot_results_max_min_fair_fig_5_mu()
