@@ -59,7 +59,8 @@ class LruUtilityFunction(BaseUtilityFunction):
         :return: Logarithmic integral function of x
         """
 
-        y, _, _, _, _ = integrate.quad(lambda t: 1. / math.log(t), 0, x)
+        # y, _, _, _, _ = integrate.quad(lambda t: 1. / math.log(t), 0, x)
+        y, error = integrate.quad(lambda t: 1. / math.log(t), 0, x)
         return y
 
     @staticmethod
@@ -69,12 +70,14 @@ class LruUtilityFunction(BaseUtilityFunction):
 
         :param w: Weight of content
         :param s: Size of content
-        :param x: Performance value related to content
+        :param x: Performance value related to content (hit probability)
         :param epsilon: Small instead-of-zero value for avoiding divide-by-zero error
         :return: Utility for given content weight and hit probability
         """
 
-        x = min(x, epsilon)
+        # Clamp x to avoid singularities in li function
+        # li(1-x) requires 1-x to be in (0, 1) to avoid log(1)=0 or log(0)=undefined
+        x = max(epsilon, min(x, 1.0 - epsilon))
         return w * s * LruUtilityFunction.li(1. - x)
 
     @staticmethod

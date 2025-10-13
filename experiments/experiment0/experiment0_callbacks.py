@@ -34,42 +34,208 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
                          episode: MultiAgentEpisode, **kwargs):
         super().on_episode_start(worker, base_env, policies, episode)
         if self._episode_seq_num == 0:
-            self._request_nums = np.zeros(shape=self._policy.n, dtype=np.int32)
-            self._hit_nums = np.zeros(shape=self._policy.n, dtype=np.int32)
+            # Array size is n+1 to accommodate content IDs from 0 to n (inclusive)
+            # Content IDs typically range from 1 to n, but we include 0 for safety
+            self._request_nums = np.zeros(shape=self._policy.n + 1, dtype=np.int32)
+            self._hit_nums = np.zeros(shape=self._policy.n + 1, dtype=np.int32)
         self._episode_measurement_begin = self._policy.config['callbacks_config']['episode_measurement_begin']
         self._result_output_file_name = self._policy.config['callbacks_config']['result_output_file_name']
+        logger.info(f'Episode {self._episode_seq_num} started. Measurement begins at episode {self._episode_measurement_begin}')
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
         if self._episode_seq_num >= self._episode_measurement_begin:
-            # Handle different RLLib versions - try different methods to get last observation
-            try:
-                last_obs = episode.last_observation_for()
-            except AttributeError:
-                # For newer RLLib versions, try alternative methods
-                try:
-                    last_obs = episode.last_observation()
-                except AttributeError:
-                    # If both methods fail, try to get from episode data
-                    try:
-                        last_obs = episode.observations[-1] if hasattr(episode, 'observations') and episode.observations else None
-                    except:
-                        last_obs = None
+            # Track call count for debugging
+            if not hasattr(self, '_step_call_count'):
+                self._step_call_count = 0
+            self._step_call_count += 1
             
-            if last_obs is not None:
+            # Try to get last observation and info
+            try:
+                # Handle both old MultiAgentEpisode and new EpisodeV2
+                last_info = episode.last_info_for() if hasattr(episode, 'last_info_for') else None
+                
+                # For EpisodeV2, get observation from _agent_collectors
+                if hasattr(episode, '_agent_collectors'):
+                    # Get the default agent's collector
+                    agent_ids = episode.get_agents()
+                    
+                    if len(agent_ids) == 0:
+                        return
+                    
+                    agent_id = agent_ids[0]  # Get first (and only) agent in single-agent environment
+                    
+                    # Access the agent's collector to get observations
+                    if agent_id in episode._agent_collectors:
+                        collector = episode._agent_collectors[agent_id]
+                        
+                        # Get observations from collector.buffers['obs']
+                        if hasattr(collector, 'buffers') and 'obs' in collector.buffers:
+                            obs_buffer = collector.buffers['obs']
+                            if len(obs_buffer) > 0 and len(obs_buffer[0]) > 0:
+                                # Get the last observation
+                                last_obs = obs_buffer[0][-1]  # buffers['obs'] is a list of lists
+                            else:
+                                return
+                        else:
+                            return
+                    else:
+                        return
+                # For old API
+                elif hasattr(episode, 'last_observation_for'):
+                    last_obs = episode.last_observation_for()
+                else:
+                    if not hasattr(self, '_warned_no_obs'):
+                        logger.warning('Could not determine episode API version')
+                        self._warned_no_obs = True
+                    return
+                
+                # Skip if this is the first step after reset (last_info is None)
+                if last_info is None:
+                    return
+                
+                # Extract content ID and hit status from observation
+                # Handle different observation structures:
+                # TtlCache-v0: [env_time, content_id, weight, size, r, hit, ...]  (6+ elements)
+                # PassiveAgentCache-v0: [env_time, content_id, hit]  (3 elements)
                 i = int(last_obs[1])
-                hit = last_obs[5]
+                
+                # Validate content ID is within bounds
+                if i < 0 or i > self._policy.n:
+                    if not hasattr(self, '_warned_content_id_range'):
+                        logger.warning(f'Content ID {i} is out of range [0, {self._policy.n}]')
+                        self._warned_content_id_range = True
+                    return
+                
+                # Check if hit information is available
+                if len(last_obs) >= 3:
+                    # Hit information at index 2 for PassiveAgentCache-v0
+                    # or index 5 for TtlCache-v0
+                    if len(last_obs) > 5:
+                        hit = last_obs[5]  # TtlCache-v0
+                    else:
+                        hit = last_obs[2]  # PassiveAgentCache-v0
+                else:
+                    # No hit information available
+                    if not hasattr(self, '_warned_no_hit'):
+                        logger.warning('Observation does not contain hit information')
+                        self._warned_no_hit = True
+                    return
+                
+                # Update statistics
                 self._request_nums[i] += 1
                 if hit:
                     self._hit_nums[i] += 1
+                    
+            except (AttributeError, TypeError, IndexError) as e:
+                if not hasattr(self, '_warned_no_obs'):
+                    logger.warning(f'Could not get last observation in on_episode_step: {type(e).__name__}: {e}')
+                    self._warned_no_obs = True
+            except Exception as e:
+                if not hasattr(self, '_warned_no_obs'):
+                    logger.error(f'Unexpected error in on_episode_step: {type(e).__name__}: {e}')
+                    import traceback
+                    logger.error(f'Traceback: {traceback.format_exc()}')
+                    self._warned_no_obs = True
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_end(self, worker: RolloutWorker, base_env: BaseEnv, policies: Dict[str, Policy],
                        episode: MultiAgentEpisode, **kwargs):
+        # Check if this is a passive environment (no per-content data collected)
+        is_passive = not hasattr(self, '_step_call_count') or (hasattr(self, '_step_call_count') and sum(self._request_nums) == 0)
+        
         if self._episode_seq_num >= self._episode_measurement_begin:
-            is_ = np.array(range(1, self._policy.n), dtype=np.int32)
-            hit_probs = np.array([float(self._hit_nums[i]) / float(self._request_nums[i])
-                                  if self._request_nums[i] > 0 else 0. for i in range(1, self._policy.n)])
-            np.savez(self._result_output_file_name, is_=is_, hit_probs=hit_probs)
+            # Compute per-content cache hit ratios from tracked statistics
+            is_ = []
+            hit_ratios = []
+            utilities = []
+            
+            logger.info(f'Computing per-content cache hit ratios and utilities...')
+            
+            # Determine actual N_CONTENTS from config (policy.n might be n+1 due to index 0)
+            # Content IDs in Zipf workloads range from 1 to N_CONTENTS
+            n_contents = self._policy.config.get('n', self._policy.n - 1)
+            
+            # Iterate through content IDs 1 to N_CONTENTS (content 0 is not used in Zipf workloads)
+            for i in range(1, n_contents + 1):
+                # Calculate cache hit ratio for content i
+                if self._request_nums[i] > 0:
+                    hit_ratio = float(self._hit_nums[i]) / float(self._request_nums[i])
+                else:
+                    # No requests for this content - set hit_ratio to 0
+                    hit_ratio = 0.0
+                
+                # Calculate utility for content i using the policy's utility function
+                # The utility function is based on hit probability
+                try:
+                    utility = self._policy.utility_function.compute_u(i, hit_ratio)
+                except Exception as e:
+                    # Silently set utility to 0 for errors (mostly for hit_ratio=0.0)
+                    utility = 0.0
+                    # Only log first error for debugging
+                    if not hasattr(self, '_utility_error_logged'):
+                        logger.debug(f'Utility calculation error (will skip further warnings): {e}')
+                        self._utility_error_logged = True
+                
+                is_.append(i)
+                hit_ratios.append(hit_ratio)
+                utilities.append(utility)
+            
+            # Convert to numpy arrays
+            is_ = np.array(is_, dtype=np.int32)
+            hit_ratios = np.array(hit_ratios, dtype=np.float64)
+            utilities = np.array(utilities, dtype=np.float64)
+            
+            # Calculate statistics
+            mean_hit_ratio = np.mean(hit_ratios) if len(hit_ratios) > 0 else 0.0
+            total_utility = np.sum(utilities) if len(utilities) > 0 else 0.0
+            
+            logger.info(f'Episode {self._episode_seq_num}: '
+                       f'Contents tracked: {len(is_)}/{n_contents}, '
+                       f'Mean hit ratio: {mean_hit_ratio:.4f}, '
+                       f'Total utility: {total_utility:.4f}')
+            
+            # For passive environments, try to get statistics from result.pickle
+            # if is_passive:
+            #     logger.info('Passive environment: Attempting to read statistics from result.pickle')
+            #     try:
+            #         import pickle
+            #         env_config = self._policy.config.get('env_config', {})
+            #         result_pickle_path = env_config.get('output_path', 'result.pickle')
+                    
+            #         with open(result_pickle_path, 'rb') as f:
+            #             results = pickle.load(f)
+                    
+            #         if len(results) > 0:
+            #             experiment_config, experiment_result = results[-1]
+            #             cache_hit_ratio = experiment_result.get('CACHE_HIT_RATIO', {})
+            #             mean_hit_ratio_from_icarus = cache_hit_ratio.get('MEAN', 0.0)
+                        
+            #             logger.info(f'Icarus result: Mean cache hit ratio = {mean_hit_ratio_from_icarus:.4f}')
+            #             logger.warning('Note: Per-content hit ratios are not available in passive environments.')
+            #             logger.warning('Only overall mean cache hit ratio from Icarus simulation is saved.')
+                        
+            #             # Update statistics with Icarus data
+            #             mean_hit_ratio = mean_hit_ratio_from_icarus
+            #             total_utility = 0.0  # Cannot calculate utility without per-content data
+            #     except Exception as e:
+            #         logger.error(f'Error reading result.pickle: {e}')
+            
+            # Save per-content statistics to npz file
+            # Using 'hit_probs' key name for compatibility with plot_results2.py
+            np.savez(self._result_output_file_name, 
+                    is_=is_,
+                    hit_probs=hit_ratios,
+                    hit_probs_utility=utilities,
+                    request_counts=self._request_nums[is_],
+                    hit_counts=self._hit_nums[is_],
+                    mean_cache_hit_ratio=mean_hit_ratio,
+                    total_utility=total_utility)
+            
+            logger.info(f'Saved per-content results to {self._result_output_file_name}.npz')
+            logger.info(f'Saved arrays: is_ (shape={is_.shape}), '
+                       f'hit_probs (shape={hit_ratios.shape}), '
+                       f'hit_probs_utility (shape={utilities.shape})')
+        
         self._episode_seq_num += 1
         logger.info('alpha: {}'.format((self._policy._alpha)))

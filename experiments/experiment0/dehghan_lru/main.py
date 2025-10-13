@@ -26,6 +26,16 @@ def env_creator(env_config):
 
 def main():
     """Main function to set up and run the training."""
+    # Configure logging to reduce verbosity
+    import logging
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger('icarusgym').setLevel(logging.WARNING)
+    logging.getLogger('icarus').setLevel(logging.WARNING)
+    logging.getLogger('dehghan_cache').setLevel(logging.WARNING)
+    logging.getLogger('experiments').setLevel(logging.INFO)
+    logging.getLogger('root').setLevel(logging.WARNING)
+    logging.getLogger('icarusgym_actual_env').setLevel(logging.INFO)
+    
     env_config = {
         'config_path': f'/home/labry/git/dehghan-cache/experiments/experiment0/dehghan_lru/{conf.TTLSIM_CONFIG_PATH}',
         'output_path': conf.ICARUS_OUTPUT,
@@ -41,10 +51,7 @@ def main():
     register_env("TtlCache-v0", env_creator)
 
     # --- Configuration Changes ---
-    # The original configuration forced single-step execution, which is inefficient
-    # and not the intended use of RLlib. These settings have been removed to allow
-    # RLlib to properly batch data for faster and more stable training.
-    # The training loop will now be controlled by monitoring the total episodes completed.
+    # Configure RLlib to properly handle episodes
     config = DehghanCacheAgent.get_default_config().copy()
     config.update({
         'callbacks': conf.CALLBACKS,
@@ -82,8 +89,9 @@ def main():
         'env': 'TtlCache-v0',
         'env_config': env_config,
         'disable_env_checking': True,
-        # 'max_episode_len' is now controlled by the environment itself or default settings.
-        # If your environment doesn't terminate, you might need to set 'horizon' or 'soft_horizon'.
+        # Ensure episodes complete properly
+        'rollout_fragment_length': conf.WORKLOAD_N_MEASURED,  # Complete full episodes
+        'batch_mode': 'complete_episodes',  # Wait for full episodes to complete
     })
 
     # Create the agent
@@ -96,23 +104,34 @@ def main():
         start_time = time.time()
 
         # --- Modified Training Loop ---
-        # This while loop correctly controls training for a specific number of episodes.
-        # It calls agent.train() and then checks the 'episodes_total' from the results.
-        while episodes_completed < conf.NUM_EPISODES:
+        # Run for a fixed number of training iterations
+        # Each iteration may complete multiple episodes depending on configuration
+        iteration_count = 0
+        max_iterations = conf.NUM_EPISODES * 2  # Safety limit
+        
+        while episodes_completed < conf.NUM_EPISODES and iteration_count < max_iterations:
             # Perform one iteration of training.
-            # RLlib will collect a batch of data and perform a learning step.
+            iteration_count += 1
             results = agent.train()
 
             # Get the total number of episodes completed so far.
-            # Using .get() is safer in case the key is missing in some iteration.
-            episodes_completed = results.get("episodes_total", 0)
+            # Try multiple keys for compatibility with different RLlib versions
+            episodes_completed = (results.get("episodes_total", 0) or 
+                                 results.get("episodes_this_iter", 0) or
+                                 results.get("num_episodes_lifetime", 0) or
+                                 iteration_count)
             timesteps_total = results.get("timesteps_total", 0)
             mean_reward = results.get("episode_reward_mean", float('nan'))
             
             # Log progress
-            print(f"Episodes: {episodes_completed}/{conf.NUM_EPISODES} | "
+            print(f"Iteration {iteration_count}: Episodes: {episodes_completed}/{conf.NUM_EPISODES} | "
                   f"Timesteps: {timesteps_total} | "
                   f"Mean Reward: {mean_reward:.2f}")
+            
+            # If episodes_total is stuck at 0 or not updating, use iteration count
+            if iteration_count >= 2 and episodes_completed == 0:
+                print(f"Warning: episodes_total not updating, using iteration count instead")
+                episodes_completed = iteration_count
 
         end_time = time.time()
         print(f"\nTraining finished after {episodes_completed} episodes.")

@@ -25,10 +25,10 @@ def compute_hit_probs(output_file_names, z, ns, bs, alg_type, utility_type, alph
 
 
 def compute_hit_probs_lru():
-    output_file_names = ['results_lru_fig_5']
-    z = 0.8
-    ns = [10000]
-    bs = [1000]
+    output_file_names = ['results_numerical_lru_fig_5']
+    z = 0.01
+    ns = [100]
+    bs = [10]
     alphas = [0.0006791265875868896]
     alg_type = 'lru'
     utility_type = 'lru'
@@ -36,7 +36,7 @@ def compute_hit_probs_lru():
 
 
 def compute_hit_probs_fifo():
-    output_file_names = ['results_fifo_fig_5']
+    output_file_names = ['results_numerical_fifo_fig_5']
     z = 0.8
     ns = [10000]
     bs = [1000]
@@ -47,7 +47,7 @@ def compute_hit_probs_fifo():
 
 
 def compute_hit_probs_prop_fair():
-    output_file_names = ['results_prop_fair_fig_5']
+    output_file_names = ['results_numerical_prop_fair_fig_5']
     z = 0.8
     ns = [10000]
     bs = [1000]
@@ -60,7 +60,7 @@ def compute_hit_probs_prop_fair():
 
 
 def compute_hit_probs_max_min_fair():
-    output_file_names = ['results_max_min_fair_fig_5']
+    output_file_names = ['results_numerical_max_min_fair_fig_5']
     z = 0.8
     ns = [10000]
     bs = [1000]

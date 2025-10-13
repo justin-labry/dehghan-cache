@@ -6,14 +6,13 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 2
-    # Number of episodes to evaluate
+NUM_EPISODES = 200    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
 N_CONTENTS = 100                      # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 1   # Number of sessions after warm-up period of simulation
+WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
@@ -30,13 +29,13 @@ DEFAULT_SIZE = 1.       # Default size of content
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
 TTLSIM_CONFIG_PATH = 'config_fig_5.py'  # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'         # Icarus simulation output
-CONTENT_MAX = N_CONTENTS                # Maximum content ID
+CONTENT_MAX = N_CONTENTS-1                # Maximum content ID
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
 TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED   # Number of timesteps per iteration
 CALLBACKS = Experiment0Callbacks                # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 1                   # Episode number to begin performance measurement
+EPISODE_MEASUREMENT_BEGIN = 0                   # Episode number to begin performance measurement (0 = measure from first episode)
 RESULT_OUTPUT_FILE_NAME = 'results_lru_fig_5'   # Result output file name of callbacks
 UTILITY_TYPE = 'lru'                            # Type of utility function
 
