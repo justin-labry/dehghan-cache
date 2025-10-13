@@ -6,11 +6,11 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 2    # Number of episodes to evaluate
+NUM_EPISODES = 100    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 10000                      # Number of contents
+N_CONTENTS = 100                      # Number of contents
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
@@ -29,7 +29,7 @@ DEFAULT_SIZE = 1.       # Default size of content
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
 TTLSIM_CONFIG_PATH = 'config_fig_5.py'  # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'         # Icarus simulation output
-CONTENT_MAX = N_CONTENTS                # Maximum content ID
+CONTENT_MAX = N_CONTENTS-1                # Maximum content ID
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
@@ -105,9 +105,10 @@ experiment['cache_placement']['name'] = 'UNIFORM'       # Specifies cache placem
 # experiment['cache_placement']['network_cache'] == 0.05, the cache size of each node becomes 5
 experiment['cache_placement']['network_cache'] = CACHE_RATIO
 
-experiment['strategy']['name'] = 'SELF_ACT_LCE'     # Specifies cache strategy
+experiment['strategy']['name'] = 'PASSIVE_ICARUSGYM_LCE'     # Specifies cache strategy for GymProxy
 experiment['strategy']['tau'] = TAU                 # Tau parameter of self-act LCE strategy
-experiment['cache_policy']['name'] = 'FIFO'         # Specifies cache policy
+experiment['strategy']['content_max'] = N_CONTENTS  # Maximum content ID for PassiveIcarusGymLce
+experiment['cache_policy']['name'] = 'FIFO'          # Specifies cache policy
 
 experiment['desc'] = ('Line topology with a single router - ' + 'strategy: %s / cache policy: %s' %
                       (str(experiment['strategy']['name']), str(experiment['cache_policy']['name'])))
