@@ -8,13 +8,13 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 5    # Number of episodes to evaluate
+NUM_EPISODES = 20    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                      # Number of contents (actual content IDs: 0 to N_CONTENTS-1)
+N_CONTENTS = 100                      # Number of contents (actual content IDs: 1 to N_CONTENTS)
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 5    # Number of sessions after warm-up period of simulation
+WORKLOAD_N_MEASURED = N_CONTENTS * 20    # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
@@ -33,7 +33,7 @@ IS_RESET = True         # Whether the cache policy is reset or non-reset
 TTLSIM_CONFIG_PATH = 'config_fig_5_mu.py'   # Config file name for icarus-sim
 ICARUS_OUTPUT = 'result.pickle'             # Icarus simulation output
 TTL_MAX = np.inf                            # Maximum TTL values
-CONTENT_MAX = N_CONTENTS - 1                # Maximum content ID (0-based: 0 to N_CONTENTS-1)
+CONTENT_MAX = N_CONTENTS                    # Maximum content ID (1-based: 1 to N_CONTENTS)
 CACHE_SIZE_MAX = int(N_CONTENTS * CACHE_RATIO)  # Maximum cache size (rounded to integer)
 # =================================================================================================
 
@@ -53,7 +53,7 @@ UTILITY_INPUT = 'hit-probability'
 
 UTILITY_BETA = 0.       # Beta parameter for beta-fairness utility function
 UTILITY_W_NORM = 0.     # Weight normalization parameter for utility function
-N = N_CONTENTS - 1      # Number of contents for policy (policy adds +1 internally, so we subtract 1 here)
+N = N_CONTENTS          # Number of contents
 W_0 = DEFAULT_WEIGHT    # Initial weight of each content
 S_0 = DEFAULT_SIZE      # Initial size of each content
 B_0 = N * CACHE_RATIO   # Initial size of cache
