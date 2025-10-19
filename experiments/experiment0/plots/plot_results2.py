@@ -113,10 +113,10 @@ def plot_results_fifo_fig_5_zipf():
 
 
 def plot_results_prop_fair_fig_5_mu():
-    input_file_numerical = ('/home/labry/git/dehghan-cache/experiments/experiment0/numerical/' +
+    input_file_numerical = ('/home/labry/git/dehghan-cache/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/labry/git/dehghan-cache/experiments/experiment0/' +
-                             'dehghan_prop_fair/results_dehghan_prop_fair_fig_5_mu.npz')
+    input_file_simulation = ('/home/labry/git/dehghan-cache/' +
+                             'results_dehghan_prop_fair_fig_5_mu.npz')
     output_file = 'results_prop_fair_fig_5_mu.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
@@ -124,10 +124,10 @@ def plot_results_prop_fair_fig_5_mu():
 
 
 def plot_results_prop_fair_fig_5_zipf():
-    input_file_numerical = ('/home/labry/git/dehghan-cache/experiments/experiment0/numerical/' +
+    input_file_numerical = ('/home/labry/git/dehghan-cache/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/labry/git/dehghan-cache/experiments/experiment0/' +
-                             'dehghan_prop_fair/results_dehghan_prop_fair_fig_5_zipf.npz')
+    input_file_simulation = ('/home/labry/git/dehghan-cache/' +
+                             'results_dehghan_prop_fair_fig_5_zipf.npz')
     output_file = 'results_prop_fair_fig_5_zipf.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
@@ -159,10 +159,10 @@ def plot_results_max_min_fair_fig_5_zipf():
 
 
 def plot_results_prop_fair_fig_7_lambda():
-    input_file_numerical = ('/home/labry/git/dehghan-cache/experiments/experiment0/numerical/' +
+    input_file_numerical = ('/home/labry/git/dehghan-cache/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/labry/git/dehghan-cache/experiments/experiment0/' +
-                             'dehghan_prop_fair/results_dehghan_prop_fair_fig_7_lambda.npz')
+    input_file_simulation = ('/home/labry/git/dehghan-cache/' +
+                             'results_dehghan_prop_fair_fig_7_lambda.npz')
     output_file = 'results_prop_fair_fig_7_lambda.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
@@ -170,10 +170,10 @@ def plot_results_prop_fair_fig_7_lambda():
 
 
 def plot_results_prop_fair_fig_7_zipf():
-    input_file_numerical = ('/home/labry/git/dehghan-cache/experiments/experiment0/numerical/' +
+    input_file_numerical = ('/home/labry/git/dehghan-cache/' +
                             'results_prop_fair_fig_5.npz')
-    input_file_simulation = ('/home/labry/git/dehghan-cache/experiments/experiment0/' +
-                             'dehghan_prop_fair/results_dehghan_prop_fair_fig_7_zipf.npz')
+    input_file_simulation = ('/home/labry/git/dehghan-cache/' +
+                             'results_dehghan_prop_fair_fig_7_zipf.npz')
     output_file = 'results_prop_fair_fig_7_zipf.png'
     labels = ['PF (Numerical)', 'Utility-driven PF (Numerical)', 'Utility-driven PF (Simulation)']
     is_log_scale = True
@@ -185,9 +185,9 @@ if __name__ == "__main__":
     plot_results_lru_fig_5_zipf()
     plot_results_fifo_fig_5_mu()
     plot_results_fifo_fig_5_zipf()
-    # plot_results_prop_fair_fig_5_mu()
-    # plot_results_prop_fair_fig_5_zipf()
+    plot_results_prop_fair_fig_5_mu()
+    plot_results_prop_fair_fig_5_zipf()
     # plot_results_max_min_fair_fig_5_mu()
     # plot_results_max_min_fair_fig_5_zipf()
-    # plot_results_prop_fair_fig_7_lambda()
-    # plot_results_prop_fair_fig_7_zipf()
+    plot_results_prop_fair_fig_7_lambda()
+    plot_results_prop_fair_fig_7_zipf()
