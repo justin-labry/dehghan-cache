@@ -199,20 +199,15 @@ class DehghanCachePolicy(Policy):
             self._w_sum = np.sum(self._ws)
             t, b_star = self._compute_action[self._alg_type](env_time, i, hit=hit)
             actions_.append((t, self._b_star))
-        # Return actions in the format expected by RLLib (batched format)
-        # Convert list of action tuples to proper numpy arrays
+        # Return actions in the format expected by RLlib (batched format).
+        # For Tuple action spaces, RLlib accepts a tuple of np.ndarrays, each with leading batch dimension.
         if len(actions_) > 0:
-            # Extract TTL and cache size values separately
-            ttl_values = [action[0] for action in actions_]
-            cache_size_values = [action[1] for action in actions_]
-            
-            # Return as tuple of numpy arrays with shape (1,) for each component
-            actions = (np.array([ttl_values[0]], dtype=np.float64), 
-                      np.array([cache_size_values[0]], dtype=np.int64))
+            ttl_values = np.array([a[0] for a in actions_], dtype=np.float64)
+            cache_size_values = np.array([a[1] for a in actions_], dtype=np.int64)
+            actions = (ttl_values, cache_size_values)
         else:
-            # Default actions
-            actions = (np.array([0.0], dtype=np.float64), 
-                      np.array([0], dtype=np.int64))
+            # Default actions (empty batch) - keep batch dimension consistent (0,)
+            actions = (np.array([], dtype=np.float64), np.array([], dtype=np.int64))
         return actions, [], {}
 
     @override(Policy)
@@ -244,6 +239,13 @@ class DehghanCachePolicy(Policy):
         
         for obs in observations:
             self._learn_one_step(obs)
+        # Alpha: one update per batch (Section VII). Otherwise 200k identical updates per episode would
+        # make alpha += 200k*gamma*(b_c-b) and blow up. LR_GAMMA is now "per batch" (e.g. 1e-3 ~ 1e-2).
+        if self._alg_type != 'primal':
+            b = self._b_star
+            b_c = np.sum(self._ss * self._hs)
+            alpha = self._alpha
+            self._alpha = max(0., alpha + self._gamma * (b_c - b))
         return {}
 
     @override(Policy)
@@ -588,6 +590,7 @@ class DehghanCachePolicy(Policy):
         return self._ts[i], self._b_star
 
     def _compute_action_primal_dual(self, env_time, i, hit) -> tuple:
+        #print(f"dehghan_cache_policy.py: DehghanCachePolicy._compute_action_primal_dual()")
         """Controls TTL value of content i and cache size by obtaining the primal-dual solution of Eq. (3) or Eq. (9)
         in the ref.
 
@@ -617,26 +620,18 @@ class DehghanCachePolicy(Policy):
         return self._ts[i], self._b_star
 
     def _learn_one_step(self, obs):
-        """updates cache size and Lagrange multiplier alpha. Alpha is learned through the gradient ascent algorithm in
+        """Updates cache size and Lagrange multiplier alpha. Alpha is learned through the gradient ascent algorithm in
         Section VII-A and VII-C of the ref.
 
-        :param obs: Observation environment
+        Note: Alpha update is done only once per batch in learn_on_batch() to avoid 200k identical updates per
+        episode (which would make alpha explode for any reasonable per-step gamma). So we skip alpha update here.
         """
-
         env_time = obs[0]
-        # if self._is_elastic_b and self._alg_type == 'primal':
         if self._is_elastic_b:
             if (self._b_update_interval == 0. or (int(env_time / self._b_update_interval) -
                                                   int(self._prev_env_time / self._b_update_interval) >= 1.)):
                 self._b_star = self._compute_b_star()   # Updates cache size by solving Eq. (10) in the ref. 1
-        if self._alg_type != 'primal':
-            b = self._b_star                    # Cache size
-            alpha = self._alpha                 # Lagrange multiplier of the dual problem of Eq. (3) in the ref.
-            gamma = self._gamma                 # Update rate for Lagrange multiplier
-            b_c = np.sum(self._ss * self._hs)   # B_{c} in Section VII-A and VII-C of the ref. 1.
-
-            # Gradient ascent control for alpha (See Section VII-A and VII-C in the ref.)
-            self._alpha = max(0., alpha + gamma * (b_c - b))
+        # Alpha update moved to learn_on_batch: once per batch (see comment there)
         self._prev_env_time = env_time
 
     def _compute_h(self, i: int) -> float:
@@ -655,6 +650,7 @@ class DehghanCachePolicy(Policy):
         return h
 
     def _compute_c_prime(self, x: float) -> float:
+        print(f"dehghan_cache_policy.py: DehghanCachePolicy._compute_c_prime()")
         """Computes derivative of cost for extra caching storage (See Section IV-B of the ref.). We defined four types
         of cost functions: Linear, square, cubic, and exponential
 
@@ -665,6 +661,7 @@ class DehghanCachePolicy(Policy):
         return compute_c_prime(self._c_type, self._c_coeff, x)
 
     def _compute_b_star(self) -> float:
+        print(f"dehghan_cache_policy.py: DehghanCachePolicy._compute_b_star()")
         """Computes elastic cache size by solving Eq. (10) in the reference. The Eq. (10) is solved by a fixed point
         iteration
 

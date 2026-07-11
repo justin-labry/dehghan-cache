@@ -1,3 +1,4 @@
+# Author: Sae Hyong Park <justin.labry@gmail.com>
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 # Modified by Gemini to control training by the number of episodes.
 
@@ -14,7 +15,7 @@ import experiments.experiment0.dehghan_fifo.config_fig_5_mu as conf
 import ray
 import gymnasium as gym
 
-from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
+from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent, validate_config
 from icarusgym.envs import *
 from ray.tune.registry import register_env
 
@@ -94,6 +95,8 @@ def main():
         'batch_mode': 'complete_episodes',  # Wait for full episodes to complete
     })
 
+    validate_config(config)
+
     # Create the agent
     agent = DehghanCacheAgent(config=config)
 
@@ -112,6 +115,7 @@ def main():
         while episodes_completed < conf.NUM_EPISODES and iteration_count < max_iterations:
             # Perform one iteration of training.
             iteration_count += 1
+            print(f"dehghan_fifo main.py: agent.train()")
             results = agent.train()
 
             # Get the total number of episodes completed so far.

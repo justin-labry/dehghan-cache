@@ -155,6 +155,7 @@ class DehghanCacheAlgorithm(Algorithm):
     
     @classmethod
     def get_default_config(cls) -> AlgorithmConfig:
+        print(f"dehghan_cache_agent.py: DehghanCacheAlgorithm.get_default_config()")
         # Create config for RLlib 2.8.1+ - return the default config dict
         config = DEFAULT_CONFIG.copy()
         # Set the default policy class - use PolicySpec format for RLLib 2.8.1+
@@ -170,6 +171,7 @@ class DehghanCacheAlgorithm(Algorithm):
     
     @override(Algorithm)
     def training_step(self):
+        print(f"dehghan_cache_agent.py: DehghanCacheAlgorithm.training_step()")
         """Perform one training step."""
         # Get sample batch from local worker
         local_worker = self.workers.local_worker()

@@ -6,15 +6,14 @@ from collections import deque
 from experiments.experiment0.experiment0_callbacks import Experiment0Callbacks
 from icarus.util import Tree
 
-
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 200    # Number of episodes to evaluate
+NUM_EPISODES = 5100    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                      # Number of contents (actual content IDs: 1 to N_CONTENTS)
-WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
+N_CONTENTS = 10000                     # Number of contents (actual content IDs: 1 to N_CONTENTS)
+WORKLOAD_N_WARM_UP = N_CONTENTS * 5    # Number of sessions during warm-up period of simulation
+WORKLOAD_N_MEASURED = N_CONTENTS * 50   # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
@@ -31,7 +30,7 @@ IS_RESET = True         # Whether the cache policy is reset or non-reset
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
 TTLSIM_CONFIG_PATH = 'config_fig_5_zipf.py'     # Config file name for icarus-sim
-ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
+ICARUS_OUTPUT = 'result2.pickle'                 # Icarus simulation output
 TTL_MAX = np.inf                                # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                        # Maximum content ID (1-based: 1 to N_CONTENTS)
 CACHE_SIZE_MAX = int(N_CONTENTS * CACHE_RATIO)  # Maximum cache size (rounded to integer)
@@ -40,18 +39,19 @@ CACHE_SIZE_MAX = int(N_CONTENTS * CACHE_RATIO)  # Maximum cache size (rounded to
 # ============================== CONSTANTS FOR AGENT ==============================
 TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED   # Number of timesteps per iteration
 CALLBACKS = Experiment0Callbacks                # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 1                   # Episode number to begin performance measurement
+EPISODE_MEASUREMENT_BEGIN = 5000                 # Episode number to begin performance measurement
 RESULT_OUTPUT_FILE_NAME = 'results_dehghan_max_min_fair_fig_5_zipf'     # Result output file name of callbacks
 
-# Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
-ALG_TYPE = 'dual'
+# Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'.
+# PF 실험에서 검증된 것처럼 'primal-dual'이 alpha, TTL 동시 업데이트에 더 안정적이었다.
+ALG_TYPE = 'primal-dual'
 
 UTILITY_TYPE = 'beta-fairness'  # Type of utility function
 
 # Input value of utility function: 'hit-probability' and 'hit-rate'. Default is 'hit-probability'
 UTILITY_INPUT = 'hit-probability'
 
-UTILITY_BETA = np.inf   # Beta parameter for beta-fairness utility function
+UTILITY_BETA = np.inf   # Beta parameter for beta-fairness utility function (max-min fair limit)
 UTILITY_W_NORM = 0.     # Weight normalization parameter for utility function
 N = N_CONTENTS          # Number of contents
 W_0 = DEFAULT_WEIGHT    # Initial weight of each content
@@ -64,7 +64,9 @@ C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
 LR_K = 0.001        # TTL update rate for each content
-LR_GAMMA = 1e-8     # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
+# Alpha는 learn_on_batch()에서 에피소드(배치)당 1번만 업데이트되므로,
+# LR_GAMMA는 \"per-batch\" 기준으로 1e-3 정도의 값을 사용한다.
+LR_GAMMA = 1e-3     # Update rate for Lagrange multiplier (per batch)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
@@ -91,7 +93,7 @@ ARRIVAL_STATS_TYPE = 'zipf'
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
-ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
+ARRIVAL_STATS_ESTIMATE_TYPE = 'unbiased-sampling'
 
 ARRIVAL_STATS_LR = 0.01     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type

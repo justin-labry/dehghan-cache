@@ -1,5 +1,10 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
+import sys
+# Add IcarusGym and project root to Python path
+sys.path.insert(0, '/home/labry/git/IcarusGym')
+sys.path.insert(0, '/home/labry/git/dehghan-cache')
+
 from dehghan_cache.evaluation.numerical import *
 
 
@@ -8,7 +13,7 @@ def main():
     n = 10000
     ws = np.array([1. / (float(i) ** z) for i in range(1, n + 1)])
     ws = ws / np.sum(ws)
-    ss = np.ones(shape=(n, ), dtype=np.int)
+    ss = np.ones(shape=(n, ), dtype=np.int32)
     b = 1000
     alpha_0 = 1.
     alpha_min = 0.

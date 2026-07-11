@@ -8,11 +8,11 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 100    # Number of episodes to evaluate
+NUM_EPISODES = 10    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                      # Number of contents (actual content IDs: 1 to N_CONTENTS)
+N_CONTENTS = 10000                      # Number of contents (actual content IDs: 1 to N_CONTENTS)
 WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
 WORKLOAD_N_MEASURED = N_CONTENTS * 20    # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name

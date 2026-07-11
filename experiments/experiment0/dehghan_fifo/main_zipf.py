@@ -14,7 +14,7 @@ import experiments.experiment0.dehghan_fifo.config_fig_5_zipf as conf
 import ray
 import gymnasium as gym
 
-from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent
+from dehghan_cache.dehghan_cache_agent import DehghanCacheAgent, validate_config
 from icarusgym.envs import *
 from ray.tune.registry import register_env
 
@@ -57,7 +57,8 @@ def main():
         'callbacks': conf.CALLBACKS,
         'callbacks_config': {
             'episode_measurement_begin': conf.EPISODE_MEASUREMENT_BEGIN,
-            'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME
+            'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME,
+            'workload_n_warm_up': conf.WORKLOAD_N_WARM_UP,
         },
         'is_reset': conf.IS_RESET,
         'alg_type': conf.ALG_TYPE,
@@ -90,9 +91,12 @@ def main():
         'env_config': env_config,
         'disable_env_checking': True,
         # Ensure episodes complete properly
-        'rollout_fragment_length': conf.WORKLOAD_N_MEASURED,  # Complete full episodes
+        'rollout_fragment_length': conf.WORKLOAD_N_WARM_UP + conf.WORKLOAD_N_MEASURED,  # Complete full episodes (incl. warm-up)
         'batch_mode': 'complete_episodes',  # Wait for full episodes to complete
     })
+
+    # FIFO는 non-reset, LRU는 reset 이어야 함(utility_type과 is_reset 일치). 설정 실수 시 여기서 보정.
+    validate_config(config)
 
     # Create the agent
     agent = DehghanCacheAgent(config=config)

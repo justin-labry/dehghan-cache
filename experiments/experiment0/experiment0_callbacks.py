@@ -17,7 +17,8 @@ logger = logging.getLogger(__name__)
 class Experiment0Callbacks(DehghanCacheCallbacks):
     DEFAULT_CONFIG = {
         'episode_measurement_begin': 1,         # Episode number to begin performance measurement
-        'result_output_file_name': 'results'    # Result output file name of callbacks
+        'result_output_file_name': 'results',  # Result output file name of callbacks
+        'workload_n_warm_up': 0,               # Skip this many steps per episode (warm-up) before counting
     }
 
     @inheritdoc(DehghanCacheCallbacks)
@@ -40,7 +41,14 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
             self._hit_nums = np.zeros(shape=self._policy.n + 1, dtype=np.int32)
         self._episode_measurement_begin = self._policy.config['callbacks_config']['episode_measurement_begin']
         self._result_output_file_name = self._policy.config['callbacks_config']['result_output_file_name']
-        logger.info(f'Episode {self._episode_seq_num} started. Measurement begins at episode {self._episode_measurement_begin}')
+        self._workload_n_warm_up = self._policy.config['callbacks_config'].get('workload_n_warm_up', 0)
+        # From the episode where measurement begins, reset stats so we only accumulate converged phase
+        if self._episode_seq_num == self._episode_measurement_begin and self._request_nums is not None:
+            self._request_nums.fill(0)
+            self._hit_nums.fill(0)
+            logger.info(f'Reset request/hit counters at episode {self._episode_seq_num} (measurement begin).')
+        self._steps_this_episode = 0
+        logger.info(f'Episode {self._episode_seq_num} started. Measurement begins at episode {self._episode_measurement_begin}, warm-up steps={self._workload_n_warm_up}')
 
     @inheritdoc(DehghanCacheCallbacks)
     def on_episode_step(self, worker: RolloutWorker, base_env: BaseEnv, episode: MultiAgentEpisode, **kwargs):
@@ -49,7 +57,11 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
             if not hasattr(self, '_step_call_count'):
                 self._step_call_count = 0
             self._step_call_count += 1
-            
+            self._steps_this_episode = getattr(self, '_steps_this_episode', 0) + 1
+            # Skip warm-up steps in this episode (do not count toward hit_probs)
+            if self._steps_this_episode <= self._workload_n_warm_up:
+                return
+
             # Try to get last observation and info
             try:
                 # Handle both old MultiAgentEpisode and new EpisodeV2
@@ -155,18 +167,21 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
             # Determine actual N_CONTENTS from config (policy.n might be n+1 due to index 0)
             # Content IDs in Zipf workloads range from 1 to N_CONTENTS
             n_contents = self._policy.config.get('n', self._policy.n - 1)
-            
-            # Iterate through content IDs 1 to N_CONTENTS (content 0 is not used in Zipf workloads)
+            if n_contents <= 0:
+                n_contents = self._policy.n
             for i in range(1, n_contents + 1):
                 # Calculate cache hit ratio for content i
-                if self._request_nums[i] > 0:
-                    hit_ratio = float(self._hit_nums[i]) / float(self._request_nums[i])
-                else:
-                    # No requests for this content - set hit_ratio to 0
+                req = self._request_nums[i]
+                hits = self._hit_nums[i]
+                if req == 0:
                     hit_ratio = 0.0
-                
-                # Calculate utility for content i using the policy's utility function
-                # The utility function is based on hit probability
+                elif req == 1:
+                    # First (and only) request is always a miss
+                    hit_ratio = 0.0
+                else:
+                    # Correct for "first request always miss": steady-state hit rate
+                    hit_ratio = float(hits) / float(req - 1)
+                    hit_ratio = min(1.0, hit_ratio)
                 try:
                     utility = self._policy.utility_function.compute_u(i, hit_ratio)
                 except Exception as e:
@@ -222,13 +237,12 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
             #         logger.error(f'Error reading result.pickle: {e}')
             
             # Save per-content statistics to npz file
-            # Using 'hit_probs' key name for compatibility with plot_results2.py
             np.savez(self._result_output_file_name, 
                     is_=is_,
                     hit_probs=hit_ratios,
                     hit_probs_utility=utilities,
-                    request_counts=self._request_nums[is_],
-                    hit_counts=self._hit_nums[is_],
+                    request_counts=self._request_nums[1:n_contents + 1],
+                    hit_counts=self._hit_nums[1:n_contents + 1],
                     mean_cache_hit_ratio=mean_hit_ratio,
                     total_utility=total_utility)
             

@@ -8,18 +8,24 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 100    # Number of episodes to evaluate
+# 500 에피소드, 400~500 구간만 측정 (alpha 수렴 충분 후 수치 해에 더 가깝게)
+NUM_EPISODES = 500   # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                      # Number of contents (actual content IDs: 1 to N_CONTENTS)
-WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
+N_CONTENTS = 10000                       # Number of contents (actual content IDs: 1 to N_CONTENTS)
+WORKLOAD_N_WARM_UP = N_CONTENTS * 3      # Warm-up sessions per episode (not counted toward hit_probs)
+WORKLOAD_N_MEASURED = N_CONTENTS * 20    # Measured sessions per episode (50→20으로 단축)
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
 RATE = 1.                               # Rate parameter
-CACHE_RATIO = 0.1                       # Ratio of cache per number of contents
+# PF: h_i = min(1, w_i * b). Zipf(0.8)에서 rank 100 기준 1/w_100 ≈ 1670 → b≥1670이면 file index 10^2 이하가 10^0.
+# 테스트(로직 검토 전): 아래처럼 올리면 시뮬에서 top 100이 10^0 나오는지 확인 가능. 수치 해는 compute_hit_probs.py 의 bs 동일하게.
+# CACHE_RATIO 더 올리기(0.8 등): 0.5에서도 수치 해와 차이가 크면 남은 차이는 로직/환경 쪽일 가능성 큼. 선택적.
+# CACHE_RATIO = 0.2   # b=2000
+CACHE_RATIO = 0.5   # b=5000
+# CACHE_RATIO = 0.1   # 기본 (b=1000)
 
 # Size of sliding time window within which the hit probabilities are computed
 TAU = 1.
@@ -40,11 +46,15 @@ CACHE_SIZE_MAX = int(N_CONTENTS * CACHE_RATIO)  # Maximum cache size (rounded to
 # ============================== CONSTANTS FOR AGENT ==============================
 TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED   # Number of timesteps per iteration
 CALLBACKS = Experiment0Callbacks                # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 1                   # Episode number to begin performance measurement
+# Only count stats from this episode onward (discard early episodes for convergence).
+EPISODE_MEASUREMENT_BEGIN = 400                  # Episode 400~500 구간만 hit_probs 집계
 RESULT_OUTPUT_FILE_NAME = 'results_dehghan_prop_fair_fig_5_mu'  # Result output file name of callbacks
 
-# Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
-ALG_TYPE = 'dual'
+# ALG_TYPE: 'primal' | 'dual' | 'primal-dual'
+# - dual: target h = u'^(-1)(alpha*s), TTL = -log(1-h)/λ 한 번에 설정. 이론식에 의존.
+# - primal-dual: hit이면 TTL 감소, miss면 증가 (관측 hit/miss로 TTL 조정). 환경이 이론과 달라도 적응 가능.
+# 수치해와 차이 남을 때 primal-dual 시도 권장 (환경 피드백 반영).
+ALG_TYPE = 'primal-dual'
 
 UTILITY_TYPE = 'beta-fairness'  # Type of utility function
 
@@ -64,7 +74,9 @@ C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
 LR_K = 0.001        # TTL update rate for each content
-LR_GAMMA = 1e-8     # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
+# 배치당 alpha 1회만 업데이트 (에피소드당 1회). per-observation이면 20만 번 중복되어 alpha 폭발.
+# 1e-3 ~ 1e-2 정도가 수렴에 적당 (너무 크면 진동).
+LR_GAMMA = 1e-3    # Update rate for Lagrange multiplier, per batch (See Section VII in the ref. 1)
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from

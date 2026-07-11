@@ -8,13 +8,15 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 100    # Number of episodes to evaluate
+# 예전 좋은 곡선(results_fifo_fig_5_zipf_numerical_dehghan_gamma_ie08_300_250_primal_dual.png)에 가깝게:
+# primal-dual + LR_GAMMA=1e-8 + 측정 시작 250 에피소드 근처를 맞춤.
+NUM_EPISODES = 600    # Number of episodes to evaluate (250 이후 충분히 길게 두는 것을 권장)
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                      # Number of contents (actual content IDs: 1 to N_CONTENTS)
-WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
+N_CONTENTS = 10000                      # Number of contents (actual content IDs: 1 to N_CONTENTS)
+WORKLOAD_N_WARM_UP = 10               # Number of sessions during warm-up period of simulation
+WORKLOAD_N_MEASURED = N_CONTENTS * 50   # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
@@ -26,21 +28,23 @@ TAU = 1.
 
 DEFAULT_WEIGHT = 1.     # Default weight of content
 DEFAULT_SIZE = 1.       # Default size of content
-IS_RESET = False        # Whether the cache policy is reset or non-reset
+# FIFO 유틸(Section VI, Dehghan et al.)은 non-reset TTL 모델과 짝을 이룸. True로 두면 LRU식 h=1-e^{-λt}를 쓰게 되어
+# FIFO 수치해(hit_probs_utility)와 물리/목표가 어긋남. LRU 실험과 동일하게 True 쓰면 안 됨.
+IS_RESET = False        # FIFO: non-reset (정책 _compute_h Eq.(1) + 시뮬 cache_policy 일치)
 # ========================================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
 TTLSIM_CONFIG_PATH = 'config_fig_5_zipf.py'     # Config file name for icarus-sim
-ICARUS_OUTPUT = 'result.pickle'                 # Icarus simulation output
+ICARUS_OUTPUT = 'result3.pickle'                 # Icarus simulation output
 TTL_MAX = np.inf                                # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                        # Maximum content ID (1-based: 1 to N_CONTENTS)
-CACHE_SIZE_MAX = int(N_CONTENTS * CACHE_RATIO)  # Maximum cache size (rounded to integer)
+CACHE_SIZE_MAX = int(CONTENT_MAX * CACHE_RATIO)  # Maximum cache size (rounded to integer)
 # =================================================================================================
 
 # ============================== CONSTANTS FOR AGENT ==============================
 TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED                   # Number of timesteps per iteration
 CALLBACKS = Experiment0Callbacks                                # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 1                                   # Episode number to begin performance measurement
+EPISODE_MEASUREMENT_BEGIN = 550                                 # 파일명 300_250 과 맞춤 (250부터 hit 누적)
 RESULT_OUTPUT_FILE_NAME = 'results_dehghan_fifo_fig_5_zipf'     # Result output file name of callbacks
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
@@ -64,7 +68,9 @@ C_TYPE = 'linear'
 
 C_COEFF = 0.01      # Coefficient of cost function for extra storage
 LR_K = 0.001        # TTL update rate for each content
-LR_GAMMA = 1e-8     # Update rate for Lagrange multiplier (See Section VII in the ref. 1)
+# 예전 gamma_ie08 설정: 라그랑주 승수(alpha)를 천천히 맞추면 수치해에 가까워지는 경우가 많음.
+# 너무 크면(1e-3) 제약 ∑ s_i h_i = b 주변에서 진동/편차가 커질 수 있음.
+LR_GAMMA = 1e-8     # Update rate for Lagrange multiplier (per batch); was 1e-3 for faster but noisier runs
 
 # Type of weight preprocessing: 'none', 'lambda-as-w', and 'lambda-weighted'. 'none' means that weight is used as it is
 # received from environment. 'lambda-as-w' means that arrival rate is used as weight instead of the one received from
@@ -91,7 +97,7 @@ ARRIVAL_STATS_TYPE = 'zipf'
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
-ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
+ARRIVAL_STATS_ESTIMATE_TYPE = 'unbiased-sampling'
 
 ARRIVAL_STATS_LR = 0.01     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type

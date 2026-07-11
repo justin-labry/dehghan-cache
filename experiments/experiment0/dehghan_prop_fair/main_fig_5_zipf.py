@@ -57,7 +57,8 @@ def main():
         'callbacks': conf.CALLBACKS,
         'callbacks_config': {
             'episode_measurement_begin': conf.EPISODE_MEASUREMENT_BEGIN,
-            'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME
+            'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME,
+            'workload_n_warm_up': conf.WORKLOAD_N_WARM_UP,
         },
         'is_reset': conf.IS_RESET,
         'alg_type': conf.ALG_TYPE,

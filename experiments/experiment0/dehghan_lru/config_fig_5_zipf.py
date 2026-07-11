@@ -8,13 +8,13 @@ from icarus.util import Tree
 
 
 # ============================== CONSTANTS FOR MAIN ROUTINE ==============================
-NUM_EPISODES = 100    # Number of episodes to evaluate
+NUM_EPISODES = 300    # Number of episodes to evaluate
 # ========================================================================================
 
 # ============================== CONSTANTS FOR ICARUSGYM ACTUAL ENVIRONMENT ==============================
-N_CONTENTS = 100                      # Number of contents
-WORKLOAD_N_WARM_UP = 0                  # Number of sessions during warm-up period of simulation
-WORKLOAD_N_MEASURED = N_CONTENTS * 20   # Number of sessions after warm-up period of simulation
+N_CONTENTS = 10000                      # Number of contents
+WORKLOAD_N_WARM_UP = 10                  # Number of sessions during warm-up period of simulation
+WORKLOAD_N_MEASURED = N_CONTENTS * 50   # Number of sessions after warm-up period of simulation
 WORKLOAD_NAME = 'STATIONARY'            # Workload name
 ALPHA = 0.8                             # Alpha parameter
 BETA = 0.                               # Beta parameter
@@ -31,7 +31,7 @@ IS_RESET = True         # Whether the cache policy is reset or non-reset
 
 # ============================== CONSTANTS FOR ICARUSGYM ENVIRONMENT ==============================
 TTLSIM_CONFIG_PATH = 'config_fig_5_mu.py'   # Config file name for icarus-sim
-ICARUS_OUTPUT = 'result.pickle'             # Icarus simulation output
+ICARUS_OUTPUT = 'result4.pickle'             # Icarus simulation output
 TTL_MAX = np.inf                            # Maximum TTL values
 CONTENT_MAX = N_CONTENTS                    # Maximum content ID
 CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
@@ -40,7 +40,7 @@ CACHE_SIZE_MAX = CONTENT_MAX * CACHE_RATIO  # Maximum cache size
 # ============================== CONSTANTS FOR AGENT ==============================
 TIMESTEPS_PER_ITERATION = WORKLOAD_N_MEASURED               # Number of timesteps per iteration
 CALLBACKS = Experiment0Callbacks                            # Callbacks class for logging custom performance metrics
-EPISODE_MEASUREMENT_BEGIN = 1                               # Episode number to begin performance measurement
+EPISODE_MEASUREMENT_BEGIN = 250                             # Episode number to begin performance measurement
 RESULT_OUTPUT_FILE_NAME = 'results_dehghan_lru_fig_5_zipf'  # Result output file name of callbacks
 
 # Type of gradient update algorithm: 'primal', 'dual', and 'primal-dual'. Default is 'primal-dual'
@@ -91,7 +91,7 @@ ARRIVAL_STATS_TYPE = 'zipf'
 # Type of estimation: 'moving-average', 'total-average', and 'unbiased-sampling'. 'unbiased-sampling' means that
 # inter-arrival time is estimated by unbiased sampling of remaining TTL in cache as described in Section VII-D in
 # ref. 1. Note that 'unbiased-sampling' is effective only for 'inter-arrival-time' statistics type
-ARRIVAL_STATS_ESTIMATE_TYPE = 'total-average'
+ARRIVAL_STATS_ESTIMATE_TYPE = 'unbiased-sampling'
 
 ARRIVAL_STATS_LR = 0.01     # Update rate for arrival estimate. Effective for 'moving-average' estimate type
 ARRIVAL_STATS_Z = 0.8       # Skewness parameter. Effective only for 'zipf' statistics type

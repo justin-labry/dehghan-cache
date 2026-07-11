@@ -57,7 +57,8 @@ def main():
         'callbacks': conf.CALLBACKS,
         'callbacks_config': {
             'episode_measurement_begin': conf.EPISODE_MEASUREMENT_BEGIN,
-            'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME
+            'result_output_file_name': conf.RESULT_OUTPUT_FILE_NAME,
+            'workload_n_warm_up': conf.WORKLOAD_N_WARM_UP,
         },
         'is_reset': conf.IS_RESET,
         'alg_type': conf.ALG_TYPE,
@@ -89,8 +90,8 @@ def main():
         'env': 'TtlCache-v0',
         'env_config': env_config,
         'disable_env_checking': True,
-        # Ensure episodes complete properly
-        'rollout_fragment_length': conf.WORKLOAD_N_MEASURED,  # Complete full episodes
+        # Ensure episodes complete properly (warm-up + measured = one full episode)
+        'rollout_fragment_length': conf.WORKLOAD_N_WARM_UP + conf.WORKLOAD_N_MEASURED,
         'batch_mode': 'complete_episodes',  # Wait for full episodes to complete
     })
 
