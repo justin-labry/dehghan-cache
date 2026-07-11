@@ -1,0 +1,35 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# === Virtual environment (7+ GB — never commit) ===
+.venv/
+venv/
+env/
+
+# === Editors / IDE ===
+.vscode/
+.idea/
+*.swp
+
+# === Claude Code local state & worktrees ===
+.claude/
+
+# === Logs & scratch dumps (regenerable, not results) ===
+*.log
+out.txt
+*all_data*.tx*
+results_*.txt
+result.pickle
+result[0-9]*.pickle
+
+# === Third-party copyrighted reference (keep local, do not redistribute) ===
+A Utility Optimization Approach to Network Cache Design.pdf
+
+# === NOTE ===
+# Research results ARE committed on purpose (small, write-once, expensive to regenerate):
+#   results_*.npz, results_*.png, analysis_output/
+# If total binary data ever exceeds ~1 GB, migrate *.npz to Git LFS or DVC.
