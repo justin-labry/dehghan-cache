@@ -1,9 +1,12 @@
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
 import sys
+import os
 # Add IcarusGym and project root to Python path
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..', '..'))
 sys.path.insert(0, '/home/labry/git/IcarusGym')
-sys.path.insert(0, '/home/labry/git/dehghan-cache')
+sys.path.insert(0, REPO_ROOT)
 
 from dehghan_cache.evaluation.numerical import *
 

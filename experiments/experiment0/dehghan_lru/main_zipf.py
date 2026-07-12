@@ -7,8 +7,10 @@ import time
 
 # Add IcarusGym and project root to Python path
 # Please adjust these paths if your project structure is different.
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..', '..'))
 sys.path.insert(0, '/home/labry/git/IcarusGym')
-sys.path.insert(0, '/home/labry/git/dehghan-cache')
+sys.path.insert(0, REPO_ROOT)
 
 import experiments.experiment0.dehghan_lru.config_fig_5_zipf as conf
 import ray
@@ -37,7 +39,7 @@ def main():
     logging.getLogger('icarusgym_actual_env').setLevel(logging.INFO)
     
     env_config = {
-        'config_path': f'/home/labry/git/dehghan-cache/experiments/experiment0/dehghan_lru/{conf.TTLSIM_CONFIG_PATH}',
+        'config_path': f'{SCRIPT_DIR}/{conf.TTLSIM_CONFIG_PATH}',
         'output_path': conf.ICARUS_OUTPUT,
         'ttl_max': conf.TTL_MAX,
         'content_max': conf.CONTENT_MAX,
