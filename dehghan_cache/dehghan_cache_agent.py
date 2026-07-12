@@ -12,7 +12,7 @@ Evaluation Review, vol. 45, no. 2, pp. 21-23, Sept. 2017.
 
 import logging
 
-from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy
+from dehghan_cache.dehghan_cache_policy import DehghanCachePolicy, validate_policy_config
 from ray.rllib.algorithms.algorithm import Algorithm
 from ray.rllib.algorithms.algorithm_config import AlgorithmConfig
 from ray.rllib.utils.annotations import override
@@ -105,49 +105,19 @@ DEFAULT_CONFIG = {
 
 
 def validate_config(config: dict):
-    """Validate the configuration."""
+    """Validate the configuration (RLlib Algorithm-level entry point).
+
+    Forces the rollout/batch settings the episode-batch alpha update depends on
+    (status.md D6/BUG-4) and then applies the policy-level validation shared with
+    DehghanCachePolicy.__init__. Note: the policy runs validate_policy_config on its
+    own, so the enum/pairing checks apply even when this function is not called.
+    """
     config['rollout_fragment_length'] = 1
     config['min_iter_time_s'] = 1
     config['train_batch_size'] = 1
     config['framework'] = 'torch'
     config['clip_actions'] = False
-    config['alg_type'] = config['alg_type'].lower()
-    config['utility_type'] = config['utility_type'].lower()
-    config['utility_config']['input'] = config['utility_config']['input'].lower()
-    config['c_type'] = config['c_type'].lower()
-    config['w_preprocess_type'] = config['w_preprocess_type'].lower()
-    config['arrival_stats_type'] = config['arrival_stats_type'].lower()
-    config['arrival_stats_config']['estimate_type'] = config['arrival_stats_config']['estimate_type'].lower()
-    if config['alg_type'] not in ['primal', 'dual', 'primal-dual']:
-        logger.info('Algorithm type is invalid. Setting default one: primal-dual.')
-        config['alg_type'] = 'primal-dual'
-    if config['utility_type'] not in ['fifo', 'lru', 'beta-fairness']:
-        logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
-        config['utility_type'] = 'beta-fairness'
-    if config['utility_config']['input'] not in ['hit-probability', 'hit-rate']:
-        logger.info('Utility function input is invalid. Setting default one: hit-probability.')
-        config['utility_config']['input'] = 'hit-probability'
-    if config['utility_config']['w_norm'] < 0:
-        logger.info('Weight normalization value is invalid. Setting default one: 0.')
-        config['utility_config']['w_norm'] = 0.
-    if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
-        logger.info('Cost function type is invalid. Setting default one: linear.')
-        config['c_type'] = 'linear'
-    if config['w_preprocess_type'] not in ['none', 'lambda-as-w', 'lambda-weighted']:
-        logger.info('Weight preprocessing type is invalid. Setting default one: none.')
-        config['w_preprocess_type'] = 'none'
-    if config['arrival_stats_type'] not in ['inter-arrival-time', 'arrival-rate', 'zipf']:
-        logger.info('Arrival statistics type is invalid. Setting default one: inter-arrival-time.')
-        config['arrival_stats_type'] = 'inter-arrival-time'
-    if config['arrival_stats_config']['estimate_type'] not in ['total-average', 'moving-average', 'unbiased-sampling']:
-        logger.info('Arrival statistics estimate type is invalid. Setting default one: total-average.')
-        config['arrival_stats_config']['estimate_type'] = 'total-average'
-    if config['utility_type'] == 'fifo' and config['is_reset']:
-        logger.info('FIFO utility function should be used with non-reset TTL cache. Setting non-reset TTL mode.')
-        config['is_reset'] = False
-    if config['utility_type'] == 'lru' and not config['is_reset']:
-        logger.info('LRU utility function should be used with reset TTL cache. Setting reset TTL mode.')
-        config['is_reset'] = True
+    validate_policy_config(config)
 
 
 class DehghanCacheAlgorithm(Algorithm):

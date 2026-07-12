@@ -27,6 +27,54 @@ from scipy import optimize
 logger = logging.getLogger(__name__)
 
 
+def validate_policy_config(config: dict):
+    """Validate and normalize policy-level configuration in place.
+
+    Lowercases enum-valued fields, falls back to defaults for invalid values, and
+    enforces the fifo<->non-reset / lru<->reset pairing. Called at the start of
+    DehghanCachePolicy.__init__ so a plain-dict config is always validated (BUG-4).
+    Deliberately does NOT touch RLlib rollout/batch settings (those stay in
+    dehghan_cache_agent.validate_config; see status.md D6/BUG-4).
+    """
+    config['alg_type'] = config['alg_type'].lower()
+    config['utility_type'] = config['utility_type'].lower()
+    config['utility_config']['input'] = config['utility_config']['input'].lower()
+    config['c_type'] = config['c_type'].lower()
+    config['w_preprocess_type'] = config['w_preprocess_type'].lower()
+    config['arrival_stats_type'] = config['arrival_stats_type'].lower()
+    config['arrival_stats_config']['estimate_type'] = config['arrival_stats_config']['estimate_type'].lower()
+    if config['alg_type'] not in ['primal', 'dual', 'primal-dual']:
+        logger.info('Algorithm type is invalid. Setting default one: primal-dual.')
+        config['alg_type'] = 'primal-dual'
+    if config['utility_type'] not in ['fifo', 'lru', 'beta-fairness']:
+        logger.info('Utility function type is invalid. Setting default one: beta-fairness.')
+        config['utility_type'] = 'beta-fairness'
+    if config['utility_config']['input'] not in ['hit-probability', 'hit-rate']:
+        logger.info('Utility function input is invalid. Setting default one: hit-probability.')
+        config['utility_config']['input'] = 'hit-probability'
+    if config['utility_config']['w_norm'] < 0:
+        logger.info('Weight normalization value is invalid. Setting default one: 0.')
+        config['utility_config']['w_norm'] = 0.
+    if config['c_type'] not in ['linear', 'square', 'cubic', 'exponential', 'exp']:
+        logger.info('Cost function type is invalid. Setting default one: linear.')
+        config['c_type'] = 'linear'
+    if config['w_preprocess_type'] not in ['none', 'lambda-as-w', 'lambda-weighted']:
+        logger.info('Weight preprocessing type is invalid. Setting default one: none.')
+        config['w_preprocess_type'] = 'none'
+    if config['arrival_stats_type'] not in ['inter-arrival-time', 'arrival-rate', 'zipf']:
+        logger.info('Arrival statistics type is invalid. Setting default one: inter-arrival-time.')
+        config['arrival_stats_type'] = 'inter-arrival-time'
+    if config['arrival_stats_config']['estimate_type'] not in ['total-average', 'moving-average', 'unbiased-sampling']:
+        logger.info('Arrival statistics estimate type is invalid. Setting default one: total-average.')
+        config['arrival_stats_config']['estimate_type'] = 'total-average'
+    if config['utility_type'] == 'fifo' and config['is_reset']:
+        logger.info('FIFO utility function should be used with non-reset TTL cache. Setting non-reset TTL mode.')
+        config['is_reset'] = False
+    if config['utility_type'] == 'lru' and not config['is_reset']:
+        logger.info('LRU utility function should be used with reset TTL cache. Setting reset TTL mode.')
+        config['is_reset'] = True
+
+
 class DehghanCachePolicy(Policy):
     """class that implements Dehghan's utility maximization-based caching algorithm as a RLlib policy
     """
@@ -39,6 +87,12 @@ class DehghanCachePolicy(Policy):
         :param action_space: Action space of environments
         :param config: Dictionary that includes configuration parameters
         """
+
+        # BUG-4: validate/normalize the plain-dict config up front. The Policy is the
+        # single gate that always receives a plain dict, so enum lowercasing,
+        # invalid-value fallbacks and the fifo/lru<->is_reset pairing run here (the old
+        # validate_config was never called). RLlib batch forcing stays in the agent.
+        validate_policy_config(config)
 
         # Number of indentation of JSON document for checkpoint
         self._checkpoint_json_indent = config['checkpoint_json_indent']
