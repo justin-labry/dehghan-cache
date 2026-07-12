@@ -1,7 +1,7 @@
 # IcarusGym teardown 버그: EnvProxy 종료 동기화 실패로 인한 경고/행(hang)
 
 - **작성**: 2026-07-12 (dehghan-cache P0/P1 수정 세션 중 관찰)
-- **상태**: 이 문서는 **IcarusGym / GymProxy 저장소의 버그**를 기록만 한다. 두 저장소는 dehghan-cache와 별개 플랫폼이고 이번 작업 범위 밖이라 **여기서 코드를 고치지 않았다.**
+- **상태**: ✅ **FIXED** (2026-07-12) — IcarusGym 저장소 branch **`teardown_bugfix`**, commit **`7190f41`** (그 위의 `229278a`는 사용자 WIP 스냅샷). §4의 최소 수정(`terminate_sync()`로 교체)을 적용했고, dehghan_fifo(N=100, 25 ep) 2회 재실행에서 **경고 소멸 + hang 없이 정상 종료(exit 0, ~20s)** 확인. push 안 함. GymProxy 저장소는 미변경(최소 범위). 아래는 원인 분석 원문.
 - **영향 저장소**: `/home/labry/git/IcarusGym` (caller), `/home/labry/git/GymProxy` (런타임 gymproxy)
 - **dehghan-cache 영향**: 실험 결과 npz는 정상 생성됨(수치 무해). 다만 실험 프로세스가 **종료 단계에서 매달려**(hang) 다음 실행으로 자동 진행되지 못함 → 배치 실행/스크립트에 지장.
 
