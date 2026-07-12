@@ -118,7 +118,10 @@ class DehghanCachePolicy(Policy):
         self._alpha = 0.
 
         self._prev_env_time = 0.                                # Previous decision making time in environment
-        self._last_arrival_times = np.array([0.] * self._n)     # Last arrival time vector
+        # BUG-1: -1.0 marks "no arrival observed yet", so the first request of a
+        # content (and of each episode) is skipped instead of producing a spurious
+        # inter-arrival sample.
+        self._last_arrival_times = np.full(self._n, -1.0)       # Last arrival time vector
         if self._arrival_stats_type == 'arrival-rate':
             # Duration of experience the agent have after initialization. The term 'experience' includes multiple
             # episodes
@@ -738,19 +741,30 @@ class DehghanCachePolicy(Policy):
         :param r: Remaining TTL of content i in cache
         """
 
-        if env_time < self._prev_env_time:
+        if env_time < self._prev_env_time:   # episode boundary detected
             self._prev_env_time = 0.
-            self._last_arrival_times = np.array([0.] * self._n)
+            # Reset last-arrival timestamps so the first request of the new episode
+            # is not turned into a spurious inter-arrival sample (BUG-1).
+            self._last_arrival_times = np.full(self._n, -1.0)
         if self._arrival_stats_type == 'inter-arrival-time':
-            tau = self._ts[i] - r if r >= 0 else -r
-            self._arrival_nums[i] += 1
-            self._tau_sums[i] += tau
-            if self._arrival_stats_estimate_type == 'moving-average':
-                self._taus[i] = (1. - self._lr_arrival_stats) * self._taus[i] + self._lr_arrival_stats * tau
-            elif self._arrival_stats_estimate_type == 'total-average':
-                self._taus[i] = self._tau_sums[i] / float(self._arrival_nums[i])
-            else:  # for self._arrival_stats_estimate_type == 'unbiased-sampling'
-                self._taus[i] = tau
+            # BUG-1: estimate inter-arrival time from request timestamps, not from
+            # (TTL - remaining_ttl). The environment reports remaining_ttl = 0.0 on a
+            # miss (never negative; obs Box low=0), so the old `t_i - r` formula fed a
+            # meaningless sample on every miss and over-estimated lambda for cold
+            # content. Use env_time - last_arrival; skip until a previous timestamp
+            # exists (last >= 0). Mathematically equals t-r in the reset/last-request
+            # case and covers miss/non-reset naturally (status.md §5 BUG-1).
+            last = self._last_arrival_times[i]
+            if last >= 0.:
+                tau = env_time - last
+                self._arrival_nums[i] += 1
+                self._tau_sums[i] += tau
+                if self._arrival_stats_estimate_type == 'moving-average':
+                    self._taus[i] = (1. - self._lr_arrival_stats) * self._taus[i] + self._lr_arrival_stats * tau
+                elif self._arrival_stats_estimate_type == 'total-average':
+                    self._taus[i] = self._tau_sums[i] / float(self._arrival_nums[i])
+                else:  # for self._arrival_stats_estimate_type == 'unbiased-sampling'
+                    self._taus[i] = tau
         elif self._arrival_stats_type == 'arrival-rate':
             self._arrival_nums[i] += 1
             self._total_experience_duration += env_time - self._prev_env_time
