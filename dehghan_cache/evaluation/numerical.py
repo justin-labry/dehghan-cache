@@ -113,7 +113,7 @@ def compute_hit_probs(ws: np.ndarray, ss: np.ndarray, b: int, alg_type: str = 'u
             else:
                 break
     elif alg_type == 'lru':
-        hit_probs = list(map(lambda i: 1. - math.exp(-ws[i] * t_c + epsilon), range(0, n)))
+        hit_probs = list(map(lambda i: 1. - math.exp(-ws[i] * t_c), range(0, n)))
     elif alg_type == 'fifo':
         hit_probs = list(map(lambda i: 1. - 1. / (1. + ws[i] * t_c), range(0, n)))
     elif alg_type == 'proportionally-fair':
