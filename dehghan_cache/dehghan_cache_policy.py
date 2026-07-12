@@ -549,7 +549,8 @@ class DehghanCachePolicy(Policy):
         self._ts[i] = max(0.1, new_ttl)  # Minimum TTL of 0.1 to avoid numerical issues
 
         self._hs[i] = self._compute_h(i)  # Hit probability of content i
-        self._rs[i] = self._hs[i] / self._estimate_lambda(i)
+        # Hit rate r_i = lambda_i * h_i (matches _compute_action_dual, r = lambda_ * h)
+        self._rs[i] = self._estimate_lambda(i) * self._hs[i]
         return self._ts[i], self._b_star
 
     def _compute_action_dual(self, env_time, i):
