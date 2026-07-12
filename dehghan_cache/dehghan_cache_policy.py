@@ -291,6 +291,7 @@ class DehghanCachePolicy(Policy):
             f['/dehghan_cache_policy/ts'] = self._ts
             f['/dehghan_cache_policy/ks'] = self._ks
             f['/dehghan_cache_policy/b'] = self._b
+            f['/dehghan_cache_policy/b_star'] = self._b_star
             f['/dehghan_cache_policy/alpha'] = self._alpha
             f['/dehghan_cache_policy'].attrs['checkpoint_json_indent'] = self._checkpoint_json_indent
             f['/dehghan_cache_policy'].attrs['is_reset'] = self._is_reset
@@ -356,15 +357,16 @@ class DehghanCachePolicy(Policy):
                       'arrival_stats_estimate_type': str(self._arrival_stats_estimate_type),
                       'lr_arrival_stats': str(self._lr_arrival_stats),
                       'z': str(self._z)}
+        # numpy arrays/scalars are not JSON-serializable; convert to native Python.
         if self._arrival_stats_type == 'arrival-rate' or self._arrival_stats_type == 'zipf':
-            checkpoint['lambdas'] = self._lambdas
+            checkpoint['lambdas'] = np.asarray(self._lambdas).tolist()
         if self._arrival_stats_type == 'inter-arrival-time' or self._arrival_stats_type == 'arrival-rate':
-            checkpoint['arrival_nums'] = self._arrival_nums
+            checkpoint['arrival_nums'] = np.asarray(self._arrival_nums).tolist()
         if self._arrival_stats_type == 'arrival-rate':
-            checkpoint['total_experience_duration'] = self._total_experience_duration
+            checkpoint['total_experience_duration'] = np.asarray(self._total_experience_duration).tolist()
         elif self._arrival_stats_type == 'inter-arrival-time':
-            checkpoint['taus'] = self._taus
-            checkpoint['tau_sums'] = self._tau_sums
+            checkpoint['taus'] = np.asarray(self._taus).tolist()
+            checkpoint['tau_sums'] = np.asarray(self._tau_sums).tolist()
         with open(export_dir, 'w') as f:
             json.dump(checkpoint, f, indent=self._checkpoint_json_indent)
 
@@ -392,11 +394,11 @@ class DehghanCachePolicy(Policy):
             self._utility_input = f['/dehghan_cache_policy'].attrs['utility_config/input']
             self._beta = f['/dehghan_cache_policy'].attrs['utility_config/beta']
             self._epsilon = f['/dehghan_cache_policy'].attrs['epsilon']
-            self._n = f['/deghghan_cache_policy'].attrs['n']
-            self._c_type = f['/deghghan_cache_policy'].attrs['c_type']
-            self._c_coeff = f['/deghghan_cache_policy'].attrs['c_coeff']
-            self._gamma = f['/deghghan_cache_policy'].attrs['lr_gamma']
-            self._w_preprocess_type = f['/deghghan_cache_policy'].attrs['w_preprocess_type']
+            self._n = f['/dehghan_cache_policy'].attrs['n']
+            self._c_type = f['/dehghan_cache_policy'].attrs['c_type']
+            self._c_coeff = f['/dehghan_cache_policy'].attrs['c_coeff']
+            self._gamma = f['/dehghan_cache_policy'].attrs['lr_gamma']
+            self._w_preprocess_type = f['/dehghan_cache_policy'].attrs['w_preprocess_type']
             self._is_elastic_b = f['/dehghan_cache_policy'].attrs['is_elastic_b']
             self._b_update_interval = f['/dehghan_cache_policy'].attrs['b_update_interval']
             self._arrival_stats_type = f['/dehghan_cache_policy'].attrs['arrival_stats_type']
