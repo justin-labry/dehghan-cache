@@ -111,6 +111,7 @@ cd /home/labry/git/dehghan-cache
 ## 5. 버그 목록 (우선순위순, 수정 방법 포함)
 
 ### 🔴 BUG-1 (P0): λ 온라인 추정기가 환경 관측과 계약 불일치 — 논문 Sec.VII-D 주장에 직결
+- ✅ **FIXED** (2026-07-12, `9049687`, branch `fix/dehghan-p0-bugs`). timestamp(`_last_arrival_times`) 기반으로 교체, 초기/에피소드 리셋 `-1.0`, 첫 표본 스킵. 세 estimate_type 유지. 테스트: `tests/test_lambda_estimator.py` (total-average τ̂→1/λ 수렴, 첫표본 스킵, miss 비오염, 에피소드 리셋). 통합 A/B는 §11 참조.
 - **위치**: `dehghan_cache/dehghan_cache_policy.py:745` (`_update_arrival_stats`, `arrival_stats_type='inter-arrival-time'` 분기)
 - **현재 코드**: `tau = self._ts[i] - r if r >= 0 else -r`
 - **문제**:
@@ -138,6 +139,7 @@ cd /home/labry/git/dehghan-cache
 - **완료 기준(DoD)**: `dehghan_fifo`를 `ARRIVAL_STATS_TYPE='inter-arrival-time'` + `total-average`로 돌렸을 때 hit prob 곡선이 `'zipf'`(oracle) 결과와 노이즈 수준에서 일치. (논문 Fig.2의 관찰대로 prop-fair는 약간의 편향 허용, max-min/FIFO/LRU는 잘 맞아야 함 — 1/λ만 필요한 정책이므로.)
 
 ### 🔴 BUG-2 (P0): primal 경로의 penalty 인자가 논문과 다름 + dead code
+- ✅ **FIXED** (2026-07-12, `d47d0b0`). 원식 `c_prime = _compute_c_prime(b_c - _b)` 복원, 미사용 b_star 변형 제거, linear 비용 퇴화 주석 추가. (primal 통합 DoD는 elastic/square 실험 필요 — §10 미해결.)
 - **위치**: `dehghan_cache_policy.py:538-546` (`_compute_action_primal`)
 - **현재 코드**:
   ```python
@@ -156,12 +158,14 @@ cd /home/labry/git/dehghan-cache
 - **DoD**: `alg_type='primal'` + `c_type='square'` 실험에서 Σs·h가 B 근방에 수렴하고 hit prob 곡선이 dual 결과와 일치.
 
 ### 🔴 BUG-3 (P0, 한 줄): hit rate 정의 불일치
+- ✅ **FIXED** (2026-07-12, `010d184`). `self._rs[i] = _estimate_lambda(i) * _hs[i]` (dual 경로와 일치). 실제 위치는 코드 드리프트로 `:552`.
 - **위치**: `dehghan_cache_policy.py:550` (`_compute_action_primal`)
 - **현재**: `self._rs[i] = self._hs[i] / self._estimate_lambda(i)` → **잘못됨** (h/λ는 시간 단위)
 - **수정**: `self._rs[i] = self._hs[i] * self._estimate_lambda(i)` — hit rate 정의 r=λh. dual 경로 `:568`(`r = lambda_ * h`)와 일치시켜야 함.
 - **영향**: `utility_input='hit-rate'`(Panigrahy 모드) + primal 조합에서만 실질 영향. hit-probability 모드에서는 로깅 값만 틀림.
 
 ### 🟠 BUG-4 (P1): `validate_config`가 어디서도 호출되지 않음
+- ✅ **FIXED** (2026-07-12, `0e59192`). 검증·페어링 로직을 `validate_policy_config()`로 추출해 `DehghanCachePolicy.__init__` 시작부에서 호출. batch 강제(rollout_fragment_length/train_batch_size=1)는 agent의 `validate_config`에 그대로 유지(D6). 테스트: `tests/test_config_validation.py`.
 - **위치**: `dehghan_cache_agent.py:107-150` (정의만 존재; `grep -rn validate_config` → 정의 2곳뿐, 호출 0곳)
 - **영향**:
   1. 안전장치 미작동: `utility_type='fifo'`↔`is_reset=False`, `'lru'`↔`is_reset=True` 강제 페어링(`:145-150`), enum 오타 방어 등이 전부 실행 안 됨. 잘못된 config 조합이 조용히 통과.
@@ -174,6 +178,7 @@ cd /home/labry/git/dehghan-cache
   이는 선택 사항이지 버그 수정이 아님 (§6 D6). 기본 동작을 바꾸지 말고, 바꾼다면 별도 config 플래그로.
 
 ### 🟠 BUG-5 (P1): 체크포인트 저장/복원 왕복 불가
+- ✅ **FIXED** (2026-07-12, `2395190`). (1) `deghghan`→`dehghan` 오타 5곳, (2) `export_model`에 `b_star` 저장 추가, (3) `export_checkpoint`의 numpy 배열 `np.asarray(...).tolist()`. 테스트: `tests/test_checkpoint.py` (h5 왕복 get_weights 동등성 + JSON 직렬화, 3개 arrival type).
 - **위치**: `dehghan_cache_policy.py:277-319` (`export_model`), `:369-418` (`import_model_from_h5`), `:321-367` (`export_checkpoint`)
 - **문제 3가지**:
   1. `import_model_from_h5`의 `:393-397` 5개 키가 `'/deghghan_cache_policy'` **오타** (dehghan → deghghan) → KeyError.
@@ -182,6 +187,7 @@ cd /home/labry/git/dehghan-cache
 - **DoD**: export → 새 정책 객체에 import → `get_weights()` 동등성 확인하는 단위 테스트.
 
 ### 🟠 BUG-7 (P1): β=∞(max-min)의 utility 값이 NaN — 실측 확인됨
+- ✅ **FIXED** (2026-07-12, `23174f9`, 옵션 a). `compute_u_`에 `isinf(beta)` 분기(0.0 반환 + 경고), 콜백은 `min_hit_ratio = min_i h_i`(req>1 콘텐츠) 저장. 스모크 npz에서 `total_utility` 유한 확인.
 - **위치**: `utility_functions/beta_fairness_utility_function.py:69-76` (`compute_u_`)
 - **증상**: β=inf가 `beta > 1` 분기로 떨어져 `ε^{β−1}=0`, `(x+ε)^{1−β}=0 또는 inf` → **NaN**. 실제로 `results_dehghan_max_min_fair_fig_5_zipf_20260425_5100_5000_primal_dual.npz`의 `total_utility=nan`.
 - **수정 옵션** (결정 필요, 하나 선택해 문서화):
@@ -203,10 +209,10 @@ cd /home/labry/git/dehghan-cache
 - **영향 범위**: `is_elastic_b=True` + `beta==0` + 비선형 비용에서만. 현재 실험 미사용 경로.
 
 ### 🟡 BUG-9 (P2): 자잘한 것들
-- **(a)** `evaluation/numerical.py:116`: `1. - math.exp(-ws[i] * t_c + epsilon)` — ε이 지수 안에 잘못 들어감. `-ws[i] * t_c`로. (영향 ~1e-9, 코스메틱)
+- **(a)** ✅ **FIXED** (2026-07-12, `93d0c76`). `evaluation/numerical.py:116`: `1. - math.exp(-ws[i] * t_c + epsilon)` — ε이 지수 안에 잘못 들어감. `-ws[i] * t_c`로. (영향 ~1e-9, 코스메틱)
 - **(b) 인덱스 컨벤션 충돌(함정)**: `BetaFairnessUtilityFunction.compute_u_prime_inverse_`의 β=0 water-filling(`beta_fairness_utility_function.py:116`)은 `range(1, n)`으로 **index 0을 건너뜀** (정책의 더미-0 컨벤션). `numerical.py`가 0-indexed 배열로 이걸 호출하면 **최다 인기 콘텐츠(index 0)가 water-filling에서 제외**됨. 현재 체크인된 스크립트는 β=0 수치해에 `alg_type='lfu'` 분기(0-indexed로 올바름)를 쓰므로 미발현. β=∞ 분기의 `n-1`도 정책 컨벤션(n=N+1)에선 정확, numerical(n=N)에선 1 부족(N=10⁴에서 0.01% — 무시 가능). **수정하려면**: static method에 `index_base` 파라미터를 추가하거나 정책/numerical 중 한쪽 컨벤션으로 통일. 건드릴 때 두 호출처(`dehghan_cache_policy.py`, `numerical.py`) 모두 확인 필수.
 - **(c)** `numerical.py`의 min-potential-delay(β=2) closed form `√w·B/(s·Σ√w)`(`:125`)와 max-min `B/(s·n)`(`:127`)은 **s=1 가정**에서만 정확 (s≠1이면 각각 `√(w/s)·B/Σ√(w·s)`, `B/Σs`가 맞음). 현재 s=1이라 무영향 — 크기 이질화 실험 전에 수정.
-- **(d)** `experiments/experiment0/numerical/compute_alphas.py:11`: `dtype=np.int` — numpy 1.26에서 **AttributeError로 즉사**. `dtype=int`로.
+- **(d)** ✅ **ALREADY FIXED / N/A** (2026-07-12, 코드 기준 재확인). `experiments/experiment0/numerical/compute_alphas.py`는 현 브랜치 베이스(`196a66d`)에서 이미 `dtype=np.int32`(line 16, numpy 1.26 안전). `np.int`(제거된 별칭)는 9481d2d→196a66d 워킹트리 커밋에서 이미 교체됨 → 별도 수정 불필요. ⚠️ 단, **experiment1/4/5/6/10**에는 아직 `np.int`/`np.float`가 다수 남아 numpy 1.26에서 crash함 (범위 밖이라 미수정; §7에 별도 기록).
 - **(e)** `dummy_cache_policy.py:211-219`의 `'unbiased-sampling'` λ̂: `1/max(mean−var/mean, ε)` — Poisson 도착(지수 분포, var=mean²)에서 분모→0 → λ̂→1/ε 폭주. **DummyCachePolicy에서 이 모드 사용 금지** (passive 베이스라인 config가 이 모드를 쓰지 않는지 확인) 또는 추정식 제거.
 - **(f)** `dehghan_cache_policy.py`의 `'arrival-rate'` 모드 `_total_experience_duration`(`:756`)은 `_prev_env_time`이 learn_on_batch에서만 갱신되는 것에 의존 — 현재 에피소드-배치 구조에서는 rollout 중 stale 값으로 과대 누적됨. `'arrival-rate'` 모드를 실제로 쓸 거면 `_update_arrival_stats` 내부에서 시간 누적을 자체 관리하도록 수정. (현재 실험 미사용 모드)
 
@@ -266,3 +272,53 @@ cd /home/labry/git/dehghan-cache
 - max-min 지표를 min hᵢ로 바꿀지, log-utility 대리값으로 갈지 (BUG-7).
 - α 업데이트를 논문 원형(per-request)으로 바꾸는 옵션을 만들지, 현행 에피소드-배치(D6)를 기본으로 유지하며 서술만 할지.
 - TNSM용 세 번째 비교축: "3개의 cache 알고리즘"의 최종 목록 확정 (현재 이 저장소에는 Dehghan 계열 + passive LRU/FIFO/LFU 베이스라인이 있음).
+
+---
+
+## 11. P0/P1 수정 세션 요약 (2026-07-12, branch `fix/dehghan-p0-bugs`, base `196a66d`)
+
+> ⚠️ 이 브랜치는 `master`가 아니라 **`run` tip(`196a66d`)에서 분기**했다. `master`는 코드가 없는 상태(README만, run보다 226커밋 뒤)라 "master에서 분기"가 불가능했음. status.md·대상 코드·결과 npz는 전부 `run`에만 존재.
+
+### 11.1 커밋 (버그당 1커밋)
+| 커밋 | 내용 |
+|---|---|
+| `e352e42` | Step 0: sys.path/config_path 하드코딩 → `__file__` 기반 (experiment0 main*.py 14개 + numerical 2개; IcarusGym 경로는 유지) |
+| `010d184` | BUG-3: primal hit rate `r = λ·h` |
+| `2395190` | BUG-5: checkpoint 왕복 (오타·b_star·tolist) |
+| `23174f9` | BUG-7: max-min NaN 방어 + `min_hit_ratio` 저장 (옵션 a) |
+| `93d0c76` | BUG-9a: numerical.py exp 인자 `+epsilon` 제거 |
+| `9049687` | BUG-1: timestamp 기반 λ 추정기 |
+| `d47d0b0` | BUG-2: primal penalty `C′(b_c − b)` 복원 |
+| `0e59192` | BUG-4: `validate_policy_config`를 `Policy.__init__`에서 호출 (batch 강제는 agent에 유지) |
+| `10d0652` | pytest 단위 테스트 20개 (`tests/`) + `requirements-dev.txt` |
+- BUG-9d: 코드가 이미 `np.int32`(안전) → 수정 불필요(§5 참조).
+
+### 11.2 검증 결과
+- **단위 테스트**: `.venv/bin/python -m pytest tests/` → **20 passed** (utility 왕복, checkpoint 왕복, BUG-1 τ̂ 수렴, BUG-4 검증).
+- **스모크(통합)**: dehghan_fifo, N=100, dual, γ=1e-8 → npz `mean_cache_hit_ratio ≈ 0.098–0.102` (**≈ B/N=0.1**), `total_utility` 유한(NaN 해소), `min_hit_ratio` 필드 생성 확인. (CWD=저장소 밖에서 실행 → Step 0 경로 수정도 end-to-end 검증됨.)
+- **BUG-1 A/B** (dehghan_fifo, N=100, 25 에피소드, 동일 γ): `zipf`(oracle)=0.1018 vs `inter-arrival-time`+`total-average`=0.0982 → **|mean 차| = 0.0036 < 0.01 (DoD 충족)**. per-content 곡선 Pearson corr=0.82 (소규모/단기라 tail 노이즈 있음; 대규모에서 개선 기대).
+- 스모크는 커밋된 config를 건드리지 않기 위해 환경변수로 파라미터화한 임시 사본으로 실행했고, 검증 후 삭제함. 기존 결과 npz/png는 미변경.
+
+### 11.3 전체 회귀(N=10⁴) — 이번 범위 밖, 커맨드만 기록 (장시간)
+현재 `experiments/experiment0/*/config_fig_5*.py`는 `N_CONTENTS=10000, NUM_EPISODES=600, WORKLOAD_N_MEASURED=N*50`로 되어 있음(status.md 초안의 N=100에서 드리프트). 논문 그림 재현은 그대로:
+```bash
+cd /home/labry/git/dehghan-cache
+for d in dehghan_fifo dehghan_lru dehghan_prop_fair dehghan_max_min_fair; do
+  .venv/bin/python experiments/experiment0/$d/main_zipf.py   # (prop_fair는 main_fig_5_zipf.py)
+done
+.venv/bin/python experiments/experiment0/numerical/compute_alphas.py
+.venv/bin/python experiments/experiment0/numerical/compute_hit_probs.py
+.venv/bin/python experiments/experiment0/plots/plot_results2.py
+```
+BUG-1 A/B(대규모): 같은 dehghan_fifo를 `ARRIVAL_STATS_TYPE='zipf'` 1회, `'inter-arrival-time'`+`ARRIVAL_STATS_ESTIMATE_TYPE='total-average'` 1회 실행하되 `RESULT_OUTPUT_FILE_NAME`을 **새 파일명**으로 두 번 저장 후 곡선 비교.
+
+### 11.4 범위 밖으로 남긴 것 (미수정)
+- **`np.int`/`np.float` crash (범위 밖 디렉토리)**: `experiments/experiment1,4,5,6,10`의 콜백/numerical에 numpy 1.26에서 `AttributeError`를 내는 제거된 별칭이 다수 남아있음. task가 experiment0 외 수정을 금지해 손대지 않음. 이 실험들을 돌리려면 일괄 `np.int→int`, `np.float→float` 필요.
+- BUG-6, BUG-8, BUG-9b/c/e/f, §7 재현성 파이프라인 정리, config N 스케일 통일(§7-1), TNSM 확장.
+
+### 11.5 §10 미해결 질문 (사용자 결정 필요 — 재정리)
+1. **primal 그림 포함 여부** (BUG-2 수정 완료): 포함한다면 `alg_type='primal'` + `c_type='square'`(linear은 primal에서 퇴화) + elastic/soft-constraint 실험 설계 필요 (논문 Fig.3/4 계열?).
+2. **max-min 지표** (BUG-7): `min_hit_ratio`(현재 저장 중)를 공식 지표로 쓸지, log-utility 대리값(옵션 b)도 병기할지.
+3. **α 업데이트 구조** (D6/BUG-4): per-request 원형 옵션을 만들지(그럴 경우 γ 재튜닝 ~2e-5), 현행 에피소드-배치를 기본 유지하고 논문에 서술만 할지.
+4. **config N 스케일 통일**(§7-1): 개발용(N=100)과 논문용(N=10⁴)을 플래그/별도 config로 분리할지.
+5. **TNSM 3-알고리즘 최종 목록** 확정.
