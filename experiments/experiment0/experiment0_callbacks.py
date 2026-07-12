@@ -204,10 +204,18 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
             # Calculate statistics
             mean_hit_ratio = np.mean(hit_ratios) if len(hit_ratios) > 0 else 0.0
             total_utility = np.sum(utilities) if len(utilities) > 0 else 0.0
-            
+
+            # BUG-7 (option a): max-min fairness metric = min_i h_i. Restrict to
+            # actually-measured contents (req > 1); contents with <=1 request have an
+            # artificial 0.0 hit ratio that would otherwise force min_hit_ratio to 0.
+            req_counts = np.asarray(self._request_nums[1:n_contents + 1])
+            measured = req_counts > 1
+            min_hit_ratio = float(np.min(hit_ratios[measured])) if np.any(measured) else 0.0
+
             logger.info(f'Episode {self._episode_seq_num}: '
                        f'Contents tracked: {len(is_)}/{n_contents}, '
                        f'Mean hit ratio: {mean_hit_ratio:.4f}, '
+                       f'Min hit ratio: {min_hit_ratio:.4f}, '
                        f'Total utility: {total_utility:.4f}')
             
             # For passive environments, try to get statistics from result.pickle
@@ -244,6 +252,7 @@ class Experiment0Callbacks(DehghanCacheCallbacks):
                     request_counts=self._request_nums[1:n_contents + 1],
                     hit_counts=self._hit_nums[1:n_contents + 1],
                     mean_cache_hit_ratio=mean_hit_ratio,
+                    min_hit_ratio=min_hit_ratio,
                     total_utility=total_utility)
             
             logger.info(f'Saved per-content results to {self._result_output_file_name}.npz')

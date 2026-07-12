@@ -6,6 +6,7 @@ pp. 1013-1027, May 2019 (Earlier version of the paper is presented in IEEE INFOC
 
 # Author: Seungjae Shin <sjshin0505@{etri.re.kr, gmail.com}>
 
+import logging
 import math
 import numpy as np
 
@@ -14,6 +15,9 @@ from dehghan_cache.dummy_cache_policy import DummyCachePolicy
 from dehghan_cache.from_contribs.util import inheritdoc
 from dehghan_cache.utility_functions.base_utility_function import BaseUtilityFunction
 from typing import Union
+
+
+logger = logging.getLogger(__name__)
 
 
 class BetaFairnessUtilityFunction(BaseUtilityFunction):
@@ -70,6 +74,14 @@ class BetaFairnessUtilityFunction(BaseUtilityFunction):
             return w * x
         elif beta == 1.:
             return w * math.log(x + epsilon)
+        elif math.isinf(beta):
+            # BUG-7: max-min fairness (beta -> inf). The beta>1 branch degenerates to
+            # NaN here (epsilon**(beta-1) * (x+eps)**(1-beta) -> 0 * inf). The utility
+            # value is undefined for max-min; return 0.0 defensively. The meaningful
+            # max-min objective is min_i h_i, reported separately by the callback.
+            logger.warning('compute_u_ called with beta=inf (max-min); utility value is '
+                           'undefined -> returning 0.0. Use min_i h_i as the max-min metric.')
+            return 0.0
         elif beta > 1:
             return w * epsilon ** (beta - 1.) * (x + epsilon) ** (1. - beta) / (1. - beta)
         else:
