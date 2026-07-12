@@ -542,11 +542,16 @@ class DehghanCachePolicy(Policy):
         # Derivative of utility for content i (See the beginning of Section V of the ref.)
         u_prime = self._u.compute_u_prime(i, x)
 
-        b_c = np.sum(self._ss * self._hs)
+        b_c = np.sum(self._ss * self._hs)   # model expected occupancy (B_curr proxy, D1)
 
-        # Derivative of cost for extra cache storage (See Section IV-B of the ref. 1)
-        # c_prime = self._compute_c_prime(b_c - self._b)
-        c_prime = self._compute_c_prime(self._b_star - self._b)
+        # Derivative of cost for extra cache storage (See Section VII-B of the ref. 1).
+        # BUG-2: use current-occupancy feedback C'(B_curr - B), not C'(B* - B). With
+        # C'(B* - B), a fixed cache (b_star == b) gives C'(0) = const, which removes the
+        # occupancy feedback entirely and breaks the hard-constraint primal update.
+        # NOTE: compute_c_prime applies max(0, .), so a 'linear' cost degenerates in the
+        # primal path (C' becomes the constant c_coeff, equilibrium U'(h) = s * c_coeff,
+        # independent of occupancy). Use 'square'/'cubic'/'exp' cost for primal runs.
+        c_prime = self._compute_c_prime(b_c - self._b)
 
         # Gradient ascent control (See Section VII-B of the ref. 1)
         # Ensure TTL is always positive and reasonable
