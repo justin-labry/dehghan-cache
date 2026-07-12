@@ -1,0 +1,4 @@
+# Dev/test dependencies (runtime deps live in the .venv already:
+# ray 2.8.1, numpy 1.26.4, gymnasium 0.28.1, scipy 1.16.2, h5py, torch).
+# Run the unit tests with:  .venv/bin/python -m pytest tests/
+pytest>=8.0
